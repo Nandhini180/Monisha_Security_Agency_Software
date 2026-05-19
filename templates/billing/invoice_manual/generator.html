@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'billing/invoice_manual/style.css' %}?v=20260520-1">
+
+<section class="page-head invoice-manager-head">
+    <div>
+        <h1>Invoices</h1>
+        <p>Generate GST or manual invoice forms, edit every value, and download or print the final invoice.</p>
+    </div>
+    <div class="invoice-main-actions">
+        <button type="button" id="generateFormBtn">Generate Invoice Form</button>
+        <a class="button secondary" href="{% url 'invoice-list' %}">Back to Dashboard</a>
+    </div>
+</section>
+
+<section class="invoice-choice-card" id="invoiceChoiceCard">
+    <button type="button" id="gstInvoiceBtn">GST</button>
+    <button type="button" id="manualInvoiceBtn" class="secondary">Manual</button>
+</section>
+
+<input type="month" id="invoiceMonth" hidden>
+<div hidden>
+    <span id="monthLabel">Invoices</span>
+    <span id="invoiceCount">0 invoices</span>
+    <div id="invoiceList" class="invoice-list"></div>
+</div>
+
+<section class="invoice-manager">
+    <main class="invoice-preview-card" id="invoicePreviewCard" hidden>
+        <div class="preview-head">
+            <div>
+                <strong id="selectedInvoiceNo">No invoice selected</strong>
+                <p id="selectedInvoiceMeta">Generate GST or manual invoice to preview it here.</p>
+            </div>
+            <div class="preview-actions">
+                <button type="button" id="editBtn" class="secondary">Edit</button>
+                <button type="button" id="deleteBtn" class="danger">Delete</button>
+                <button type="button" id="downloadBtn">Download PDF</button>
+                <button type="button" id="printBtn" class="secondary">Print</button>
+            </div>
+        </div>
+        <div id="invoicePreview" class="invoice-preview"></div>
+    </main>
+</section>
+
+<div id="editDrawer" class="edit-drawer" hidden>
+    <form id="editForm" class="drawer-panel">
+        <div class="drawer-head">
+            <div>
+                <h2>Edit Invoice</h2>
+                <p>Add, update, or delete invoice details and service rows.</p>
+            </div>
+            <button type="button" id="closeEditBtn" class="drawer-close" aria-label="Close edit panel">x</button>
+        </div>
+
+        <section class="drawer-section">
+            <h3>Invoice Details</h3>
+            <div class="drawer-grid">
+                <label>Company<select id="editCompany"></select></label>
+                <label>Client<select id="editClient"></select></label>
+                <label>Site<select id="editSite"></select></label>
+                <label>Invoice No<input type="text" id="editInvoiceNumber" readonly></label>
+                <label>Invoice Type<select id="editInvoiceType"><option value="gst">GST Invoice</option><option value="manual">Manual Invoice</option></select></label>
+                <label>Invoice Date<input type="date" id="editInvoiceDate"></label>
+                <label>Bill Month<input type="month" id="editBillMonth"></label>
+                <label>Place of Supply<input type="text" id="editPlaceOfSupply"></label>
+                <label>Bill Period Start<input type="date" id="editBillStart"></label>
+                <label>Bill Period End<input type="date" id="editBillEnd"></label>
+                <label>Buyer Order Number<textarea id="editBuyerOrder" rows="2"></textarea></label>
+                <label>Buyer Order Date<input type="date" id="editBuyerOrderDate"></label>
+                <label>Status<select id="editStatus"><option>Generated</option><option>Draft</option><option>Sent</option><option>Paid</option></select></label>
+            </div>
+        </section>
+
+        <section class="drawer-section">
+            <h3>Seller Details</h3>
+            <label>Company Name<input type="text" id="editCompanyName"></label>
+            <label>Company Address<textarea id="editCompanyAddress" rows="4"></textarea></label>
+            <div class="drawer-grid">
+                <label>GSTIN/UIN<input type="text" id="editCompanyGst"></label>
+                <label class="toggle-field"><input type="checkbox" id="editShowCompanyGst"> Show seller GST in manual invoice</label>
+                <label>Company PAN<input type="text" id="editCompanyPan"></label>
+                <label>Tel / Mobile<input type="text" id="editCompanyMobile"></label>
+                <label>Email<input type="email" id="editCompanyEmail"></label>
+            </div>
+        </section>
+
+        <section class="drawer-section">
+            <h3>Bill To</h3>
+            <label>Client Name<input type="text" id="editClientName"></label>
+            <label>Client Address<textarea id="editClientAddress" rows="4"></textarea></label>
+            <div class="drawer-grid">
+                <label>GSTIN/UIN<input type="text" id="editClientGst"></label>
+                <label class="toggle-field"><input type="checkbox" id="editShowClientGst"> Show buyer GST in manual invoice</label>
+            </div>
+        </section>
+
+        <section class="drawer-section">
+            <h3>Tax Settings</h3>
+            <div class="drawer-grid">
+                <label>CGST Rate<input type="number" id="editCgstRate" step="0.01"></label>
+                <label>SGST Rate<input type="number" id="editSgstRate" step="0.01"></label>
+                <label>IGST Rate<input type="number" id="editIgstRate" step="0.01"></label>
+                <label>Round Off<input type="number" id="editRoundOff" step="0.01"></label>
+            </div>
+        </section>
+
+        <section class="drawer-section">
+            <div class="line-editor-head">
+                <h3>Products / Services</h3>
+                <button type="button" id="addLineBtn" class="secondary">Add Row</button>
+            </div>
+            <div id="lineEditor" class="line-editor"></div>
+        </section>
+
+        <section class="drawer-section">
+            <h3>Bank Details & Declaration</h3>
+            <div class="drawer-grid">
+                <label>Bank Name & Branch<input type="text" id="editBankName"></label>
+                <label>Account Number<input type="text" id="editBankAccount"></label>
+                <label>IFSC Number<input type="text" id="editBankIfsc"></label>
+                <label>MICR Number<input type="text" id="editBankMicr"></label>
+            </div>
+            <label>Declaration<textarea id="editDeclaration" rows="3"></textarea></label>
+        </section>
+
+        <div class="drawer-actions">
+            <button type="submit">Save Invoice</button>
+            <button type="button" id="resetBtn" class="secondary">Reset</button>
+            <button type="button" id="cancelEditBtn" class="secondary">Cancel</button>
+        </div>
+    </form>
+</div>
+
+{{ invoice_seed|json_script:"invoiceSeed" }}
+<script>
+    window.MSA_INVOICE_LOGO = "{% static 'billing/invoice_manual/assets/msa-logo.jpeg' %}";
+    window.TSS_INVOICE_LOGO = "{% static 'billing/invoice_manual/assets/tss-logo.jpeg' %}";
+    window.A9_INVOICE_LOGO = "{% static 'billing/invoice_manual/assets/a9-logo.png' %}";
+    window.KDL_INVOICE_LOGO = "{% static 'billing/invoice_manual/assets/kdl-logo.png' %}";
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-yz3rA6xjP7Bq1HtV6nRvWmvMRGsiE9zraFMvx6bMpiKFFitvolG/GpNZgbf+168Q5e0siJVo9hw3rroWAt4EvsA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="{% static 'billing/invoice_manual/script.js' %}?v=20260520-1"></script>
+{% endblock %}

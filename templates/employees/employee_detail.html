@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Employee Detail{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>{{ employee.full_name }}</h1>
+        <p>{{ employee.employee_code }} | {{ employee.designation }} | {{ employee.company.name }}</p>
+    </div>
+    <div class="toolbar">
+        {% if employee.company.code in application_template_company_codes %}
+        <a class="button" href="{% url 'employee-application-form' employee.pk %}">Application PDF</a>
+        {% endif %}
+        <a class="button secondary" href="{% url 'employee-update' employee.pk %}">Edit Employee</a>
+        <a class="button ghost" href="{% url 'employee-list' %}">Back to List</a>
+    </div>
+</section>
+
+<section class="two-col">
+    <article class="card stack">
+        <div><strong>Joining and Status</strong></div>
+        <div>Company: {{ employee.company.name }}</div>
+        <div>Branch: {{ employee.branch.name|default:'-' }}</div>
+        <div>Site: {{ employee.site.name|default:'-' }}</div>
+        <div>Field Officer: {{ employee.field_officer.name|default:'-' }}</div>
+        <div>Date of Joining: {{ employee.date_of_joining }}</div>
+        <div>Date of Rejoining: {{ employee.date_of_rejoining|default:'-' }}</div>
+        <div>Date of Exit: {{ employee.date_of_exit|default:'-' }}</div>
+        <div>Status: {{ employee.get_status_display }}</div>
+        <div>Experience: {{ employee.experience|default:'-' }}</div>
+        <div>Qualification: {{ employee.qualification|default:'-' }}</div>
+    </article>
+    <article class="card stack">
+        <div><strong>Personal Details</strong></div>
+        <div>Father / Husband Name: {{ employee.father_or_husband_name|default:'-' }}</div>
+        <div>Date of Birth: {{ employee.date_of_birth|default:'-' }}</div>
+        <div>Age: {{ employee.age|default:'-' }}</div>
+        <div>Email: {{ employee.email|default:'-' }}</div>
+        <div>Emergency Number: {{ employee.emergency_number|default:'-' }}</div>
+        <div>Nominee: {{ employee.nominee_name|default:'-' }}</div>
+        <div>Relationship: {{ employee.relationship|default:'-' }}</div>
+        <div>Permanent Address: {{ employee.permanent_address|default:'-' }}</div>
+        <div>Current Address: {{ employee.current_address|default:'-' }}</div>
+    </article>
+</section>
+
+<section class="card stack" style="margin-top: 18px;">
+    <div><strong>Site Assignments</strong></div>
+    {% with assignments=employee.active_site_assignments %}
+        {% if assignments %}
+            {% for assignment in assignments %}
+            <div>{{ assignment.site.name }} | {{ assignment.designation|default:employee.designation }}</div>
+            {% endfor %}
+        {% else %}
+            <div>-</div>
+        {% endif %}
+    {% endwith %}
+</section>
+
+<section class="two-col" style="margin-top: 18px;">
+    <article class="card stack">
+        <div><strong>Compliance and Banking</strong></div>
+        <div>Aadhaar Number: {{ employee.aadhaar_number|default:'-' }}</div>
+        <div>PF UAN: {{ employee.pf_uan|default:'-' }}</div>
+        <div>ESI IP: {{ employee.esi_ip|default:'-' }}</div>
+        <div>PT Applicable: {{ employee.professional_tax_applicable|yesno:'Yes,No' }}</div>
+        <div>PT Amount: {{ employee.professional_tax_amount }}</div>
+        <div>Bank: {{ employee.bank_name|default:'-' }}</div>
+        <div>Branch Name: {{ employee.bank_branch_name|default:'-' }}</div>
+        <div>Account Number: {{ employee.bank_account_number|default:'-' }}</div>
+        <div>IFSC: {{ employee.bank_ifsc|default:'-' }}</div>
+        <div>Account Holder: {{ employee.bank_account_holder_name|default:'-' }}</div>
+    </article>
+    <article class="card stack">
+        <div><strong>Documents</strong></div>
+        <div>Photo:
+            {% if employee.photo %}
+            <a href="{{ employee.photo.url }}" target="_blank">Open</a>
+            {% else %}-{% endif %}
+        </div>
+        <div>Aadhaar Document:
+            {% if employee.aadhaar_document %}
+            <a href="{{ employee.aadhaar_document.url }}" target="_blank">Open</a>
+            {% else %}-{% endif %}
+        </div>
+        <div>Application Form:
+            {% if employee.company.code in application_template_company_codes %}
+            <a href="{% url 'employee-application-form' employee.pk %}" target="_blank">Download PDF</a>
+            {% elif employee.application_form %}
+            <a href="{{ employee.application_form.url }}" target="_blank">Open</a>
+            {% else %}-{% endif %}
+        </div>
+        <div>Notes: {{ employee.notes|default:'-' }}</div>
+    </article>
+</section>
+{% endblock %}

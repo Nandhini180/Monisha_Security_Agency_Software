@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Payroll Summary</title>
+</head>
+<body>
+    <h1>Payroll Summary</h1>
+    <p>Site: {{ cycle.site }}</p>
+    <p>Month: {{ cycle.month|date:'F Y' }}</p>
+    <table border="1" cellspacing="0" cellpadding="8">
+        <thead>
+            <tr><th>Employee</th><th>Gross</th><th>Net</th></tr>
+        </thead>
+        <tbody>
+            {% for line in cycle.lines.all %}
+            <tr>
+                <td>{{ line.employee.full_name }}</td>
+                <td>{{ line.gross_salary }}</td>
+                <td>{{ line.net_salary }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>{{ cycle.site }}</h1>
+        <p>{{ cycle.month|date:'F Y' }} payroll cycle with approval flow and export support.</p>
+    </div>
+    <div class="actions">
+        <a class="button secondary" href="{% url 'payroll-statement-export' cycle.pk %}">Salary Statement</a>
+        <a class="button secondary" href="{% url 'bank-transfer-export' cycle.pk %}">Bank Transfer</a>
+    </div>
+</section>
+<div class="card">
+    <p><strong>Status:</strong> {{ cycle.get_status_display }}</p>
+    <p><strong>Prepared By:</strong> {{ cycle.prepared_by|default:'-' }}</p>
+    <p><strong>Verified By:</strong> {{ cycle.verified_by|default:'-' }}</p>
+    <p><strong>Approved By:</strong> {{ cycle.approved_by|default:'-' }}</p>
+    <table>
+        <thead>
+            <tr><th>Employee</th><th>Working Days</th><th>Gross</th><th>PF</th><th>ESI</th><th>Net</th><th>Payslip</th></tr>
+        </thead>
+        <tbody>
+            {% for line in cycle.lines.all %}
+            <tr>
+                <td>{{ line.employee.full_name }}</td>
+                <td>{{ line.working_days }}</td>
+                <td>{{ line.gross_salary }}</td>
+                <td>{{ line.pf_deduction }}</td>
+                <td>{{ line.esi_deduction }}</td>
+                <td>{{ line.net_salary }}</td>
+                <td><a href="{% url 'payslip' line.pk %}">Open</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7">No payroll lines added yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

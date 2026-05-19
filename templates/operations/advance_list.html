@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Advances</h1>
+        <p>Track employee advances by online, office cash, or field officer cash, with recovery balance available for monthly deductions.</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="{% url 'advance-create' %}">Add Advance</a>
+    </div>
+</section>
+<div class="card">
+    <table>
+        <thead>
+            <tr><th>Employee</th><th>Date</th><th>Mode</th><th>Amount</th><th>Balance</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+            {% for advance in advances %}
+            <tr>
+                <td>{{ advance.employee }}</td>
+                <td>{{ advance.paid_on }}</td>
+                <td>{{ advance.get_mode_display }}</td>
+                <td>{{ advance.amount }}</td>
+                <td>{{ advance.balance }}</td>
+                <td>
+                    <div class="toolbar">
+                        <a class="button secondary" href="{% url 'advance-edit' advance.pk %}">Edit</a>
+                        <form method="post" action="{% url 'advance-delete' advance.pk %}" onsubmit="return confirm('Delete this advance?');" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" class="secondary">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6">No advances added yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

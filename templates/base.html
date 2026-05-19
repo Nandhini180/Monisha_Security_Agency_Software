@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Payroll Dashboard{% endblock %}</title>
+    <style>
+        :root {
+            --bg: #f2efe8;
+            --panel: #fffdfa;
+            --panel-strong: #f8f3e7;
+            --ink: #162126;
+            --muted: #5f6a70;
+            --line: #ddd2bf;
+            --nav: #1f3c4a;
+            --nav-soft: #325b69;
+            --accent: #ba6b1b;
+            --accent-soft: #f7e4cc;
+            --ok: #1d6f5f;
+            --warn: #aa4a34;
+        }
+        * { box-sizing: border-box; }
+        html {
+            overflow-x: hidden;
+        }
+        body {
+            margin: 0;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(186, 107, 27, 0.12), transparent 24%),
+                linear-gradient(180deg, #fbf8f2 0%, var(--bg) 100%);
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            overflow-x: hidden;
+        }
+        a { color: inherit; text-decoration: none; }
+        .layout {
+            display: grid;
+            grid-template-columns: 310px minmax(0, 1fr);
+            min-height: 100vh;
+            width: 100%;
+            overflow-x: hidden;
+        }
+        .sidebar {
+            background: linear-gradient(180deg, var(--nav) 0%, #17313b 100%);
+            color: #eef5f6;
+            padding: 28px 22px;
+        }
+        .brand {
+            padding: 0 6px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            margin-bottom: 22px;
+        }
+        .brand small {
+            display: block;
+            margin-bottom: 8px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            font-size: 0.74rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .brand strong {
+            display: block;
+            font-size: 1.55rem;
+            line-height: 1.2;
+        }
+        .brand span {
+            display: block;
+            margin-top: 8px;
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 0.92rem;
+        }
+        .nav-section {
+            margin-bottom: 20px;
+        }
+        .nav-title {
+            margin: 0 0 10px;
+            padding: 0 6px;
+            color: rgba(255, 255, 255, 0.56);
+            font-size: 0.74rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+        .nav a {
+            display: block;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            color: rgba(255, 255, 255, 0.92);
+            transition: transform 0.16s ease, background 0.16s ease;
+        }
+        .nav-logout {
+            width: 100%;
+            text-align: left;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            border-radius: 14px;
+            border: 0;
+            background: rgba(255, 255, 255, 0.03);
+            color: rgba(255, 255, 255, 0.92);
+            font: inherit;
+            cursor: pointer;
+            transition: transform 0.16s ease, background 0.16s ease;
+        }
+        .nav a:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(2px);
+        }
+        .nav-logout:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(2px);
+        }
+        .nav a.active {
+            background: linear-gradient(90deg, rgba(186, 107, 27, 0.95), rgba(197, 129, 50, 0.88));
+            color: white;
+        }
+        .content {
+            padding: 26px 28px 34px;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .page-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: flex-start;
+            margin-bottom: 22px;
+        }
+        .page-head h1 {
+            margin: 0 0 8px;
+            font-size: 2rem;
+            line-height: 1.1;
+        }
+        .page-head p {
+            margin: 0;
+            color: var(--muted);
+            max-width: 860px;
+        }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 12px 26px rgba(40, 52, 56, 0.06);
+            min-width: 0;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        .two-col {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 18px;
+        }
+        .metric {
+            margin-top: 12px;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .muted {
+            color: var(--muted);
+        }
+        .button,
+        button {
+            display: inline-block;
+            border: 0;
+            border-radius: 12px;
+            padding: 11px 16px;
+            background: var(--accent);
+            color: white;
+            font: inherit;
+            cursor: pointer;
+        }
+        .button.secondary,
+        button.secondary {
+            background: transparent;
+            color: var(--ink);
+            border: 1px solid var(--line);
+        }
+        .button.ghost {
+            background: var(--accent-soft);
+            color: #8c4d14;
+        }
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        form .grid {
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.94rem;
+        }
+        input, select, textarea {
+            width: 100%;
+            margin-top: 7px;
+            border: 1px solid #cfc4b2;
+            background: white;
+            border-radius: 12px;
+            padding: 10px 12px;
+            font: inherit;
+        }
+        input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 11px 10px;
+            border-bottom: 1px solid #e7dece;
+            vertical-align: top;
+        }
+        th {
+            text-align: left;
+            background: var(--panel-strong);
+            font-size: 0.83rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+        .table-wrap {
+            overflow-x: auto;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: #87521a;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .messages {
+            margin-bottom: 16px;
+        }
+        .message {
+            margin-bottom: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: #fff8ef;
+        }
+        .message.success {
+            background: #eef9f5;
+            border-color: #badfcf;
+            color: var(--ok);
+        }
+        .message.error {
+            background: #fff0ed;
+            border-color: #efc4bb;
+            color: var(--warn);
+        }
+        .message.warning {
+            background: #fff8e6;
+            border-color: #efd28a;
+            color: #7a4b00;
+        }
+        .stack {
+            display: grid;
+            gap: 18px;
+        }
+        .mini {
+            font-size: 0.84rem;
+            color: var(--muted);
+        }
+        @media (max-width: 1080px) {
+            .layout { grid-template-columns: 1fr; }
+            .two-col { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <small>Payroll Software</small>
+                <strong>MSA Office</strong>
+                <span>Employee, attendance, and salary workflow for security operations.</span>
+            </div>
+            <div class="nav">
+                <div class="nav-section">
+                    <div class="nav-title">Main Dashboard</div>
+                    <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-title">Modules</div>
+                    <a href="{% url 'employee-list' %}" class="{% if '/employees/' in request.path %}active{% endif %}">EMPLOYEE MASTER DATA</a>
+                    <a href="{% url 'attendance-list' %}" class="{% if request.resolver_match.url_name == 'attendance-list' %}active{% endif %}">ATTENDANCE</a>
+                    <a href="{% url 'payroll-list' %}" class="{% if '/payroll/' in request.path %}active{% endif %}">SALARY CALCULATION</a>
+                    <a href="{% url 'invoice-list' %}">INVOICE</a>
+                    <a href="{% url 'outstanding-list' %}">OUTSTANDING</a>
+                    <a href="{% url 'expense-list' %}">EXPENSES</a>
+                    <a href="{% url 'advance-list' %}">ADVANCE</a>
+                    <a href="{% url 'uniform-list' %}">UNIFORM</a>
+                    <a href="{% url 'client-list' %}">CLIENT DATABASE</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-title">Setup</div>
+                    <a href="{% url 'site-list' %}">Sites</a>
+                    <a href="/admin/">Admin</a>
+                    <form method="post" action="{% url 'logout' %}" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="nav-logout">Logout</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+        <main class="content">
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="message {{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>

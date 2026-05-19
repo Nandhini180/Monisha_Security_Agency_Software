@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Clients</h1>
+        <p>Client database with billing address, GST details, contacts, and service period tracking.</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="{% url 'client-create' %}">Add Client</a>
+    </div>
+</section>
+<div class="card">
+    <table>
+        <thead>
+            <tr><th>Name</th><th>Company</th><th>Branch</th><th>GST</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+            {% for client in clients %}
+            <tr>
+                <td>{{ client.name }}</td>
+                <td>{{ client.company }}</td>
+                <td>{{ client.branch|default:'-' }}</td>
+                <td>{{ client.gst_number|default:'-' }}</td>
+                <td>{{ client.status }}</td>
+                <td>
+                    <div class="toolbar">
+                        <a class="button secondary" href="{% url 'client-edit' client.pk %}">Edit</a>
+                        <form method="post" action="{% url 'client-delete' client.pk %}" onsubmit="return confirm('Delete client {{ client.name|escapejs }}?');" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" class="secondary">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6">No clients added yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

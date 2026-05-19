@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Main Dashboard</h1>
+        <p>The navigation now follows your requested payroll structure. The working flow is centered on employee master data, monthly attendance, and salary calculation, while the remaining modules stay available in the sidebar for the next stages.</p>
+    </div>
+</section>
+
+<section class="grid">
+    <article class="card">
+        <div class="muted">Total Employees</div>
+        <div class="metric">{{ employee_count }}</div>
+    </article>
+    <article class="card">
+        <div class="muted">Active Employees</div>
+        <div class="metric">{{ active_employee_count }}</div>
+    </article>
+    <article class="card">
+        <div class="muted">Attendance Sheets</div>
+        <div class="metric">{{ attendance_batches }}</div>
+    </article>
+    <article class="card">
+        <div class="muted">Salary Cycles</div>
+        <div class="metric">{{ open_payroll_cycles }}</div>
+    </article>
+</section>
+
+<section class="two-col" style="margin-top: 18px;">
+    <article class="card stack">
+        <div><strong>Implemented Workflow</strong></div>
+        <div>1. Create employee master data with company, branch, site, field officer, Aadhaar, PF, ESI, bank details, and status.</div>
+        <div>2. Load monthly attendance by site and enter duty, week off, OT, leave, and late coming manually.</div>
+        <div>3. Open salary calculation for the same site and month, enter fixed structure values, and let earned salary and deductions calculate automatically.</div>
+        <div>4. Uniform and advance balances are pulled directly from their modules into the deduction section.</div>
+        <div>5. Bank transfer export is available from the salary screen once the sheet is saved.</div>
+    </article>
+    <article class="card">
+        <h2 style="margin-top: 0;">Site Coverage</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Site</th>
+                        <th>Employees</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in site_coverage %}
+                    <tr>
+                        <td>{{ row.site__name|default:'Unassigned' }}</td>
+                        <td>{{ row.total }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2">No employee data yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="card" style="margin-top: 18px;">
+    <div class="toolbar">
+        <a class="button" href="{% url 'employee-list' %}">Employee Master Data</a>
+        <a class="button secondary" href="{% url 'attendance-list' %}">Attendance</a>
+        <a class="button ghost" href="{% url 'payroll-list' %}">Salary Calculation</a>
+    </div>
+</section>
+{% endblock %}

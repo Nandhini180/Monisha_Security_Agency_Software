@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Expenses</h1>
+        <p>Petty cash and field officer expenses can be captured branch-wise for operational visibility.</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="{% url 'expense-create' %}">Add Expense</a>
+    </div>
+</section>
+<div class="card">
+    <table>
+        <thead>
+            <tr><th>Date</th><th>Type</th><th>Petty Cash Type</th><th>Company</th><th>Description</th><th>Amount</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+            {% for expense in expenses %}
+            <tr>
+                <td>{{ expense.expense_date }}</td>
+                <td>{{ expense.get_expense_type_display }}</td>
+                <td>{{ expense.get_petty_cash_type_display|default:"-" }}</td>
+                <td>{{ expense.company }}</td>
+                <td>{{ expense.description }}</td>
+                <td>{{ expense.amount }}</td>
+                <td>
+                    <form method="post" action="{% url 'expense-delete' expense.pk %}" onsubmit="return confirm('Delete this expense?');" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="secondary">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7">No expenses added yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

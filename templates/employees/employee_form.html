@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>{% if form.instance.pk %}Update Record{% else %}Create Record{% endif %}</h1>
+        <p>Complete the form carefully. Employee, site, attendance, and salary data from these screens are reused across the payroll workflow.</p>
+    </div>
+    <div class="toolbar">
+        <a class="button secondary" href="{% url 'dashboard' %}">Back to Dashboard</a>
+    </div>
+</section>
+
+<section class="card">
+    <form method="post" enctype="multipart/form-data" class="stack employee-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="message error">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="grid employee-grid">
+            <div>{{ form.company.label_tag }}{{ form.company }}{% for error in form.company.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.branch.label_tag }}{{ form.branch }}{% for error in form.branch.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.sites.label_tag }}{{ form.sites }}{% if form.sites.help_text %}<div class="mini">{{ form.sites.help_text }}</div>{% endif %}{% for error in form.sites.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.field_officer.label_tag }}{{ form.field_officer }}{% for error in form.field_officer.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.employee_code.label_tag }}{{ form.employee_code }}{% for error in form.employee_code.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.first_name.label_tag }}{{ form.first_name }}{% for error in form.first_name.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+
+            <div>{{ form.last_name.label_tag }}{{ form.last_name }}{% for error in form.last_name.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.father_or_husband_name.label_tag }}{{ form.father_or_husband_name }}{% for error in form.father_or_husband_name.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.designations.label_tag }}{{ form.designations }}{% if form.designations.help_text %}<div class="mini">{{ form.designations.help_text }}</div>{% endif %}{% for error in form.designations.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.date_of_joining.label_tag }}{{ form.date_of_joining }}{% for error in form.date_of_joining.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.date_of_rejoining.label_tag }}{{ form.date_of_rejoining }}{% for error in form.date_of_rejoining.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.date_of_exit.label_tag }}{{ form.date_of_exit }}{% for error in form.date_of_exit.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+
+            <div>{{ form.contact_number.label_tag }}{{ form.contact_number }}{% for error in form.contact_number.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.email.label_tag }}{{ form.email }}{% for error in form.email.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.emergency_number.label_tag }}{{ form.emergency_number }}{% for error in form.emergency_number.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div class="span-2">{{ form.permanent_address.label_tag }}{{ form.permanent_address }}{% for error in form.permanent_address.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div class="span-2">
+                <div class="inline-check">{{ form.same_as_permanent_address }} {{ form.same_as_permanent_address.label_tag }}</div>
+                {{ form.current_address.label_tag }}
+                {{ form.current_address }}
+                {% for error in form.current_address.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}
+            </div>
+
+            <div>{{ form.date_of_birth.label_tag }}{{ form.date_of_birth }}{% for error in form.date_of_birth.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.nominee_name.label_tag }}{{ form.nominee_name }}{% for error in form.nominee_name.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.relationship.label_tag }}{{ form.relationship }}{% for error in form.relationship.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.experience.label_tag }}{{ form.experience }}{% for error in form.experience.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.qualification.label_tag }}{{ form.qualification }}{% for error in form.qualification.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.photo.label_tag }}{{ form.photo }}{% for error in form.photo.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+
+            <div>{{ form.aadhaar_number.label_tag }}{{ form.aadhaar_number }}{% for error in form.aadhaar_number.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.aadhaar_document.label_tag }}{{ form.aadhaar_document }}{% for error in form.aadhaar_document.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.pf_uan.label_tag }}{{ form.pf_uan }}{% for error in form.pf_uan.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.esi_ip.label_tag }}{{ form.esi_ip }}{% for error in form.esi_ip.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div class="checkbox-field">
+                {{ form.professional_tax_applicable.label_tag }}
+                <div class="inline-check">{{ form.professional_tax_applicable }}</div>
+                {% for error in form.professional_tax_applicable.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}
+            </div>
+            <div id="professional-tax-amount-wrap">{{ form.professional_tax_amount.label_tag }}{{ form.professional_tax_amount }}{% for error in form.professional_tax_amount.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+
+            <div>{{ form.bank_name.label_tag }}{{ form.bank_name }}{% for error in form.bank_name.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.bank_account_number.label_tag }}{{ form.bank_account_number }}{% for error in form.bank_account_number.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>{{ form.bank_ifsc.label_tag }}{{ form.bank_ifsc }}{% for error in form.bank_ifsc.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div>
+                {{ form.bank_branch_name.label_tag }}
+                {{ form.bank_branch_name }}
+                {% if form.bank_branch_name.help_text %}<div class="mini">{{ form.bank_branch_name.help_text }}</div>{% endif %}
+                {% for error in form.bank_branch_name.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}
+            </div>
+            <div>{{ form.bank_account_holder_name.label_tag }}{{ form.bank_account_holder_name }}{% for error in form.bank_account_holder_name.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+
+            <div class="checkbox-field">
+                {{ form.bank_verified.label_tag }}
+                <div class="inline-check">{{ form.bank_verified }}</div>
+                {% for error in form.bank_verified.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="checkbox-field">
+                {{ form.hr_verified.label_tag }}
+                <div class="inline-check">{{ form.hr_verified }}</div>
+                {% for error in form.hr_verified.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="checkbox-field">
+                {{ form.second_level_authorized.label_tag }}
+                <div class="inline-check">{{ form.second_level_authorized }}</div>
+                {% for error in form.second_level_authorized.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}
+            </div>
+            <div>{{ form.status.label_tag }}{{ form.status }}{% for error in form.status.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+            <div class="span-2">{{ form.notes.label_tag }}{{ form.notes }}{% for error in form.notes.errors %}<div class="mini" style="color: var(--warn);">{{ error }}</div>{% endfor %}</div>
+        </div>
+
+        <div class="toolbar">
+            <button type="submit">Save</button>
+            <a class="button secondary" href="javascript:history.back()">Cancel</a>
+        </div>
+    </form>
+</section>
+
+<style>
+    .employee-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .employee-grid > div {
+        min-width: 0;
+    }
+    .span-2 {
+        grid-column: span 2;
+    }
+    .inline-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 7px;
+    }
+    .inline-check label {
+        margin: 0;
+    }
+    .checkbox-field {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .checkbox-field .inline-check {
+        min-height: 43px;
+    }
+    select[multiple] {
+        min-height: 116px;
+        padding-right: 6px;
+    }
+    @media (max-width: 1400px) {
+        .employee-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 900px) {
+        .employee-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .span-2 {
+            grid-column: span 2;
+        }
+    }
+    @media (max-width: 640px) {
+        .employee-grid {
+            grid-template-columns: 1fr;
+        }
+        .span-2 {
+            grid-column: span 1;
+        }
+    }
+</style>
+
+<script>
+    (() => {
+        const addressToggle = document.getElementById('{{ form.same_as_permanent_address.id_for_label }}');
+        const permanentAddressField = document.getElementById('{{ form.permanent_address.id_for_label }}');
+        const currentAddressField = document.getElementById('{{ form.current_address.id_for_label }}');
+        const professionalTaxToggle = document.getElementById('{{ form.professional_tax_applicable.id_for_label }}');
+        const professionalTaxAmountField = document.getElementById('{{ form.professional_tax_amount.id_for_label }}');
+        const professionalTaxAmountWrap = document.getElementById('professional-tax-amount-wrap');
+
+        const syncAddress = () => {
+            if (addressToggle.checked) {
+                currentAddressField.value = permanentAddressField.value;
+            }
+        };
+
+        const syncProfessionalTax = () => {
+            const enabled = professionalTaxToggle.checked;
+            professionalTaxAmountWrap.style.display = enabled ? '' : 'none';
+            professionalTaxAmountField.required = enabled;
+            professionalTaxAmountField.disabled = !enabled;
+            if (!enabled) {
+                professionalTaxAmountField.value = '';
+            }
+        };
+
+        addressToggle.addEventListener('change', syncAddress);
+        permanentAddressField.addEventListener('input', syncAddress);
+        professionalTaxToggle.addEventListener('change', syncProfessionalTax);
+        syncAddress();
+        syncProfessionalTax();
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>{% if form.instance.pk %}Update Record{% else %}Create Record{% endif %}</h1>
+        <p>Complete the form carefully. Employee, site, attendance, and salary data from these screens are reused across the payroll workflow.</p>
+    </div>
+    <div class="toolbar">
+        <a class="button secondary" href="{% url 'dashboard' %}">Back to Dashboard</a>
+    </div>
+</section>
+<section class="card">
+    <form method="post" enctype="multipart/form-data" class="stack">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="message error">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="grid">
+            {% for field in form %}
+            <div>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                <div class="mini">{{ field.help_text }}</div>
+                {% endif %}
+                {% for error in field.errors %}
+                <div class="mini" style="color: var(--warn);">{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        <div class="toolbar">
+            <button type="submit">Save</button>
+            <a class="button secondary" href="javascript:history.back()">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

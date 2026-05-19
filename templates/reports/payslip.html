@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Payslip</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 28px; }
+        .box { border: 1px solid #666; padding: 14px; margin-bottom: 14px; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 8px; border-bottom: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+    <h1>Payslip</h1>
+    <div class="box">
+        <p><strong>Employee:</strong> {{ line.employee.full_name }}</p>
+        <p><strong>Employee Code:</strong> {{ line.employee.employee_code }}</p>
+        <p><strong>Site:</strong> {{ line.payroll_cycle.site }}</p>
+        <p><strong>Month:</strong> {{ line.payroll_cycle.month|date:'F Y' }}</p>
+    </div>
+    <div class="box">
+        <table>
+            <tr><td>Basic</td><td>{{ line.basic }}</td></tr>
+            <tr><td>DA</td><td>{{ line.da }}</td></tr>
+            <tr><td>HRA</td><td>{{ line.hra }}</td></tr>
+            <tr><td>Conveyance</td><td>{{ line.conveyance }}</td></tr>
+            <tr><td>Special Allowance</td><td>{{ line.special_allowance }}</td></tr>
+            <tr><td>Overtime</td><td>{{ line.overtime_amount }}</td></tr>
+            <tr><td>Bonus</td><td>{{ line.bonus }}</td></tr>
+            <tr><td>Advance Deduction</td><td>{{ line.advance_deduction }}</td></tr>
+            <tr><td>Uniform Deduction</td><td>{{ line.uniform_deduction }}</td></tr>
+            <tr><td>PF</td><td>{{ line.pf_deduction }}</td></tr>
+            <tr><td>ESI</td><td>{{ line.esi_deduction }}</td></tr>
+            <tr><td>Professional Tax</td><td>{{ line.professional_tax }}</td></tr>
+            <tr><td>Net Salary</td><td><strong>{{ line.net_salary }}</strong></td></tr>
+        </table>
+    </div>
+</body>
+</html>

@@ -1,0 +1,544 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendance{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Monthly Attendance</h1>
+        <p>Use this sheet for monthly attendance entry employee-wise and site-wise. Select `MSA`, `TSA`, `A9`, or any created site, then enter duty, week off, OT, leave, and late coming manually in the table.</p>
+    </div>
+</section>
+
+<section class="card stack">
+    <form method="get" class="grid">
+        <div>
+            <label for="{{ filter_form.company.id_for_label }}">Company</label>
+            {{ filter_form.company }}
+        </div>
+        <div>
+            <label for="{{ filter_form.site.id_for_label }}">Site</label>
+            {{ filter_form.site }}
+        </div>
+        <div>
+            <label for="{{ filter_form.month.id_for_label }}">Month</label>
+            {{ filter_form.month }}
+        </div>
+        <div>
+            <label for="{{ filter_form.employee.id_for_label }}">Employee</label>
+            {{ filter_form.employee }}
+        </div>
+        <div class="toolbar" style="align-self: end;">
+            <button type="submit">Load Attendance Sheet</button>
+            <a class="button secondary" href="{% url 'attendance-list' %}">Reset</a>
+        </div>
+    </form>
+</section>
+
+<script>
+    (() => {
+        const filterForm = document.querySelector('form[method="get"].grid');
+        const companyFilter = document.getElementById('{{ filter_form.company.id_for_label }}');
+        const siteFilter = document.getElementById('{{ filter_form.site.id_for_label }}');
+        const monthFilter = document.getElementById('{{ filter_form.month.id_for_label }}');
+        const employeeFilter = document.getElementById('{{ filter_form.employee.id_for_label }}');
+        const submitFilters = () => {
+            if (!filterForm) {
+                return;
+            }
+            filterForm.requestSubmit ? filterForm.requestSubmit() : filterForm.submit();
+        };
+        companyFilter?.addEventListener('change', submitFilters);
+        [siteFilter, monthFilter, employeeFilter].forEach((filter) => {
+            filter?.addEventListener('change', () => {
+                if (siteFilter?.value && monthFilter?.value) {
+                    submitFilters();
+                }
+            });
+        });
+    })();
+</script>
+
+{% if formset %}
+<section class="card stack" id="attendance-sheet">
+    <div class="toolbar">
+        <span class="badge">{{ sheet_month.site.name }} | {{ sheet_month.month|date:"F Y" }} | {{ month_days }} days</span>
+        <span class="mini">
+            Generated {{ attendance_records_count }} employee attendance record{{ attendance_records_count|pluralize }}.
+            {% if attendance_page %}Showing {{ attendance_page.start_index }}-{{ attendance_page.end_index }}.{% endif %}
+        </span>
+        <button type="button" class="button secondary" id="add-employee-row">Add Employee</button>
+        <a class="button secondary" href="{{ existing_employees_url }}#existing-employees">Existing</a>
+    </div>
+    <form method="post" id="attendance-save-form">
+        {% csrf_token %}
+        {{ formset.management_form }}
+        <div class="table-wrap">
+            <table class="attendance-table">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>Site</th>
+                        <th>Branch</th>
+                        <th>Field Officer</th>
+                        <th>Name</th>
+                        <th>Designation</th>
+                        <th>Days</th>
+                        <th>Duty</th>
+                        <th>Week_off</th>
+                        <th>OT</th>
+                        <th>Total Duty</th>
+                        <th>Leave Type</th>
+                        <th>Leave Availed</th>
+                        <th>Pending Leave</th>
+                        <th>Late Coming</th>
+                        <th>Remarks</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in attendance_rows %}
+                    <tr id="attendance-employee-{{ row.record.employee.pk }}" class="attendance-entry-row">
+                        <td>
+                            {{ row.serial_number }}
+                            {{ row.form.id }}
+                        </td>
+                        <td>{{ row.record.attendance_month.site.name }}</td>
+                        <td>{{ row.record.employee.branch.name|default:'-' }}</td>
+                        <td>{{ row.record.employee.field_officer.name|default:'-' }}</td>
+                        <td>{{ row.record.employee.full_name }}</td>
+                        <td>{{ row.record.employee.designation }}</td>
+                        <td>{{ month_days }}</td>
+                        <td>{{ row.form.days_present }}</td>
+                        <td>{{ row.form.weekly_off_days }}</td>
+                        <td>{{ row.form.overtime_hours }}</td>
+                        <td class="attendance-total-duty">{{ row.total_duty }}</td>
+                        <td>{{ row.form.leave_type }}</td>
+                        <td>{{ row.form.leave_days }}</td>
+                        <td>{{ row.pending_leave }}</td>
+                        <td>{{ row.form.late_count }}</td>
+                        <td>{{ row.form.remarks }}</td>
+                        <td>
+                            <button type="submit" class="secondary" form="delete-attendance-employee-{{ row.record.employee.pk }}">Delete</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% for row in new_employee_rows %}
+                    <tr class="new-employee-row">
+                        <td>{{ forloop.counter|add:formset.total_form_count }}</td>
+                        <td>{{ sheet_month.site.name }}</td>
+                        <td>{{ sheet_month.site.branch.name|default:'-' }}</td>
+                        <td>{{ sheet_month.site.field_officer.name|default:'-' }}</td>
+                        <td>
+                            <select name="existing_employee_id[]" class="existing-employee-picker">
+                                <option value="">Select existing employee</option>
+                                {% for employee in employee_picker_options %}
+                                <option value="{{ employee.pk }}"{% if row.existing_employee_id == employee.pk|stringformat:"s" %} selected{% endif %}>{{ employee.full_name }} | {{ employee.employee_code }} | {{ employee.company.code }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="new_employee_name[]" value="{{ row.name }}" placeholder="Or type new employee">
+                            {% if row.errors.name %}<div class="mini" style="color: var(--warn);">{{ row.errors.name }}</div>{% endif %}
+                        </td>
+                        <td>
+                            <input type="text" name="new_employee_designation[]" value="{{ row.designation }}" placeholder="Designation">
+                            {% if row.errors.designation %}<div class="mini" style="color: var(--warn);">{{ row.errors.designation }}</div>{% endif %}
+                        </td>
+                        <td>{{ month_days }}</td>
+                        <td>
+                            <input type="text" name="new_days_present[]" value="{{ row.days_present }}" inputmode="decimal">
+                            {% if row.errors.days_present %}<div class="mini" style="color: var(--warn);">{{ row.errors.days_present }}</div>{% endif %}
+                        </td>
+                        <td>
+                            <input type="text" name="new_weekly_off_days[]" value="{{ row.weekly_off_days }}" inputmode="decimal">
+                            {% if row.errors.weekly_off_days %}<div class="mini" style="color: var(--warn);">{{ row.errors.weekly_off_days }}</div>{% endif %}
+                        </td>
+                        <td>
+                            <input type="text" name="new_overtime_hours[]" value="{{ row.overtime_hours }}" inputmode="decimal">
+                            {% if row.errors.overtime_hours %}<div class="mini" style="color: var(--warn);">{{ row.errors.overtime_hours }}</div>{% endif %}
+                        </td>
+                        <td class="attendance-total-duty">{{ row.total_duty }}</td>
+                        <td>
+                            <select name="new_leave_type[]">
+                                <option value="">---</option>
+                                {% for leave_type in leave_types %}
+                                <option value="{{ leave_type.pk }}"{% if row.leave_type == leave_type.pk|stringformat:"s" %} selected{% endif %}>{{ leave_type.name }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if row.errors.leave_type %}<div class="mini" style="color: var(--warn);">{{ row.errors.leave_type }}</div>{% endif %}
+                        </td>
+                        <td>
+                            <input type="text" name="new_leave_days[]" value="{{ row.leave_days }}" inputmode="decimal">
+                            {% if row.errors.leave_days %}<div class="mini" style="color: var(--warn);">{{ row.errors.leave_days }}</div>{% endif %}
+                        </td>
+                        <td>-</td>
+                        <td>
+                            <input type="text" name="new_late_count[]" value="{{ row.late_count }}" inputmode="numeric">
+                            {% if row.errors.late_count %}<div class="mini" style="color: var(--warn);">{{ row.errors.late_count }}</div>{% endif %}
+                        </td>
+                        <td><input type="text" name="new_remarks[]" value="{{ row.remarks }}"></td>
+                        <td>-</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="toolbar">
+            <button type="submit">Save Attendance</button>
+            {% if attendance_page and attendance_page.has_previous %}
+            <a class="button secondary" href="{{ attendance_prev_url }}#attendance-sheet">Previous 100</a>
+            {% endif %}
+            {% if attendance_page and attendance_page.has_next %}
+            <a class="button secondary" href="{{ attendance_next_url }}#attendance-sheet">Next 100</a>
+            {% endif %}
+        </div>
+    </form>
+    {% for row in attendance_rows %}
+    <form method="post" id="delete-attendance-employee-{{ row.record.employee.pk }}" action="{% url 'employee-delete' row.record.employee.pk %}" onsubmit="return confirm('Delete employee {{ row.record.employee.full_name|escapejs }}?');" style="display: none;">
+        {% csrf_token %}
+    </form>
+    {% endfor %}
+</section>
+
+{% if show_existing_employees %}
+<section class="card stack" id="existing-employees" style="margin-top: 18px;">
+    <div class="toolbar">
+        <strong>Existing Employees</strong>
+        <span class="mini">
+            Active MSA, TSS, and A9 employee master records. Showing
+            {% if existing_page %}{{ existing_page.start_index }}-{{ existing_page.end_index }} of {% endif %}{{ existing_employees_count }}.
+        </span>
+    </div>
+    <form method="get" class="toolbar existing-employee-search">
+        <input type="hidden" name="company" value="{{ request.GET.company }}">
+        <input type="hidden" name="site" value="{{ request.GET.site }}">
+        <input type="hidden" name="month" value="{{ request.GET.month }}">
+        <input type="hidden" name="employee" value="{{ request.GET.employee }}">
+        <input type="hidden" name="show_existing" value="1">
+        <div class="existing-search-field">
+            <label for="existing_q">Search Existing</label>
+            <input type="text" id="existing_q" name="existing_q" value="{{ existing_employee_search }}" placeholder="Name, code, designation, site">
+        </div>
+        <div class="toolbar" style="align-self: end;">
+            <button type="submit">Search</button>
+            <a class="button secondary" href="{{ existing_employees_url }}#existing-employees">Clear</a>
+        </div>
+    </form>
+    <div class="table-wrap">
+        <table class="existing-employees-table">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Employee Code</th>
+                    <th>Company</th>
+                    <th>Site</th>
+                    <th>Designation</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in existing_employees %}
+                <tr>
+                    <td>{{ item.employee.full_name }}</td>
+                    <td>{{ item.employee.employee_code }}</td>
+                    <td>{{ item.employee.company.code }}</td>
+                    <td>{{ item.site.name|default:'-' }}</td>
+                    <td>{{ item.designation }}</td>
+                    <td>
+                        <div class="toolbar">
+                            {% if item.attendance_record %}
+                            <a class="employee-link existing-attendance-edit" href="#attendance-employee-{{ item.employee.pk }}" data-employee-id="{{ item.employee.pk }}">Edit</a>
+                            {% else %}
+                            <a class="employee-link existing-attendance-edit" href="#attendance-sheet" data-employee-id="{{ item.employee.pk }}" data-employee-name="{{ item.employee.full_name }}" data-employee-code="{{ item.employee.employee_code }}" data-company-code="{{ item.employee.company.code }}" data-designation="{{ item.designation }}">Edit</a>
+                            {% endif %}
+                            <form method="post" action="{% url 'employee-delete' item.employee.pk %}" onsubmit="return confirm('Delete employee {{ item.employee.full_name|escapejs }}?');" style="margin: 0;">
+                                {% csrf_token %}
+                                <button type="submit" class="secondary">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">No employees found yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="toolbar">
+        {% if existing_page and existing_page.has_previous %}
+        <a class="button secondary" href="{{ existing_prev_url }}#existing-employees">Previous 100</a>
+        {% endif %}
+        {% if existing_page and existing_page.has_next %}
+        <a class="button secondary" href="{{ existing_next_url }}#existing-employees">Next 100</a>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+<template id="new-employee-row-template">
+    <tr class="new-employee-row">
+        <td class="new-row-sno"></td>
+        <td>{{ sheet_month.site.name }}</td>
+        <td>{{ sheet_month.site.branch.name|default:'-' }}</td>
+        <td>{{ sheet_month.site.field_officer.name|default:'-' }}</td>
+        <td>
+            <select name="existing_employee_id[]" class="existing-employee-picker">
+                <option value="">Select existing employee</option>
+                {% for employee in employee_picker_options %}
+                <option value="{{ employee.pk }}">{{ employee.full_name }} | {{ employee.employee_code }} | {{ employee.company.code }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="new_employee_name[]" placeholder="Or type new employee">
+        </td>
+        <td><input type="text" name="new_employee_designation[]" placeholder="Designation"></td>
+        <td>{{ month_days }}</td>
+        <td><input type="text" name="new_days_present[]" inputmode="decimal"></td>
+        <td><input type="text" name="new_weekly_off_days[]" inputmode="decimal"></td>
+        <td><input type="text" name="new_overtime_hours[]" inputmode="decimal"></td>
+        <td class="attendance-total-duty">0</td>
+        <td>
+            <select name="new_leave_type[]">
+                <option value="">---</option>
+                {% for leave_type in leave_types %}
+                <option value="{{ leave_type.pk }}">{{ leave_type.name }}</option>
+                {% endfor %}
+            </select>
+        </td>
+        <td><input type="text" name="new_leave_days[]" inputmode="decimal"></td>
+        <td>-</td>
+        <td><input type="text" name="new_late_count[]" inputmode="numeric"></td>
+        <td><input type="text" name="new_remarks[]"></td>
+        <td>-</td>
+    </tr>
+</template>
+
+<style>
+    .employee-link {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+    .attendance-table {
+        min-width: 2140px;
+        table-layout: fixed;
+    }
+    .attendance-table th,
+    .attendance-table td {
+        overflow-wrap: anywhere;
+    }
+    .attendance-table th {
+        white-space: normal;
+        line-height: 1.25;
+    }
+    .attendance-table th:nth-child(1),
+    .attendance-table td:nth-child(1) {
+        width: 60px;
+    }
+    .attendance-table th:nth-child(2),
+    .attendance-table td:nth-child(2),
+    .attendance-table th:nth-child(3),
+    .attendance-table td:nth-child(3),
+    .attendance-table th:nth-child(4),
+    .attendance-table td:nth-child(4) {
+        width: 120px;
+    }
+    .attendance-table th:nth-child(5),
+    .attendance-table td:nth-child(5) {
+        width: 128px;
+    }
+    .attendance-table th:nth-child(6),
+    .attendance-table td:nth-child(6) {
+        width: 130px;
+    }
+    .attendance-table th:nth-child(7),
+    .attendance-table td:nth-child(7),
+    .attendance-table th:nth-child(14),
+    .attendance-table td:nth-child(14) {
+        width: 92px;
+    }
+    .attendance-table th:nth-child(11),
+    .attendance-table td:nth-child(11) {
+        width: 132px;
+    }
+    .attendance-table th:nth-child(8),
+    .attendance-table td:nth-child(8),
+    .attendance-table th:nth-child(9),
+    .attendance-table td:nth-child(9),
+    .attendance-table th:nth-child(10),
+    .attendance-table td:nth-child(10),
+    .attendance-table th:nth-child(13),
+    .attendance-table td:nth-child(13),
+    .attendance-table th:nth-child(15),
+    .attendance-table td:nth-child(15) {
+        width: 110px;
+    }
+    .attendance-table th:nth-child(12),
+    .attendance-table td:nth-child(12) {
+        width: 150px;
+    }
+    .attendance-table th:nth-child(16),
+    .attendance-table td:nth-child(16) {
+        width: 170px;
+    }
+    .attendance-table th:nth-child(17),
+    .attendance-table td:nth-child(17) {
+        width: 100px;
+    }
+    .existing-employees-table {
+        min-width: 1120px;
+    }
+    .existing-employee-search {
+        align-items: end;
+    }
+    .existing-search-field {
+        flex: 1 1 320px;
+        max-width: 520px;
+    }
+    .new-employee-row td select,
+    .new-employee-row td input,
+    .attendance-entry-row td select,
+    .attendance-entry-row td input {
+        min-width: 100px;
+    }
+    .attendance-entry-row input[name$="-days_present"],
+    .attendance-entry-row input[name$="-weekly_off_days"],
+    .attendance-entry-row input[name$="-overtime_hours"],
+    .attendance-entry-row input[name$="-leave_days"],
+    .attendance-entry-row input[name$="-late_count"],
+    .new-employee-row input[name="new_days_present[]"],
+    .new-employee-row input[name="new_weekly_off_days[]"],
+    .new-employee-row input[name="new_overtime_hours[]"],
+    .new-employee-row input[name="new_leave_days[]"],
+    .new-employee-row input[name="new_late_count[]"] {
+        width: 76px;
+        min-width: 76px;
+    }
+    .existing-employee-picker {
+        margin-bottom: 6px;
+    }
+    .attendance-row-highlight {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+    }
+</style>
+
+<script>
+    (() => {
+        const button = document.getElementById('add-employee-row');
+        const tbody = button?.closest('section')?.querySelector('tbody');
+        const template = document.getElementById('new-employee-row-template');
+
+        if (!button || !tbody || !template) {
+            return;
+        }
+
+        const updateSerialNumbers = () => {
+            tbody.querySelectorAll('.new-employee-row').forEach((row, index) => {
+                const serialCell = row.querySelector('.new-row-sno') || row.children[0];
+                serialCell.textContent = tbody.querySelectorAll('tr').length - tbody.querySelectorAll('.new-employee-row').length + index + 1;
+            });
+        };
+
+        const focusAttendanceRow = (row) => {
+            if (!row) {
+                return;
+            }
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            row.classList.add('attendance-row-highlight');
+            window.setTimeout(() => row.classList.remove('attendance-row-highlight'), 1600);
+            const firstInput = row.querySelector('input[name$="-days_present"], input[name="new_days_present[]"]');
+            firstInput?.focus();
+            firstInput?.select?.();
+        };
+
+        const ensureEmployeeOption = (employeeSelect, { employeeId = '', employeeName = '', employeeCode = '', companyCode = '' } = {}) => {
+            if (!employeeId || !employeeSelect) {
+                return;
+            }
+            const hasOption = Array.from(employeeSelect.options).some((option) => option.value === employeeId);
+            if (hasOption) {
+                return;
+            }
+            const option = new Option(
+                [employeeName, employeeCode, companyCode].filter(Boolean).join(' | ') || `Employee ${employeeId}`,
+                employeeId,
+            );
+            employeeSelect.add(option);
+        };
+
+        const addEmployeeRow = ({ employeeId = '', employeeName = '', employeeCode = '', companyCode = '', designation = '' } = {}) => {
+            const fragment = template.content.cloneNode(true);
+            const row = fragment.querySelector('tr');
+            const employeeSelect = row.querySelector('select[name="existing_employee_id[]"]');
+            const designationInput = row.querySelector('input[name="new_employee_designation[]"]');
+            if (employeeId) {
+                ensureEmployeeOption(employeeSelect, { employeeId, employeeName, employeeCode, companyCode });
+                employeeSelect.value = employeeId;
+            }
+            if (designation) {
+                designationInput.value = designation;
+            }
+            tbody.appendChild(row);
+            updateSerialNumbers();
+            focusAttendanceRow(row);
+            return row;
+        };
+
+        const numberValue = (input) => {
+            const value = Number.parseFloat(input?.value || '0');
+            return Number.isFinite(value) ? value : 0;
+        };
+
+        const formatTotal = (value) => {
+            if (!value) {
+                return '0';
+            }
+            return value.toFixed(2).replace(/\.?0+$/, '');
+        };
+
+        const updateRowTotal = (row) => {
+            const duty = row.querySelector('input[name$="-days_present"], input[name="new_days_present[]"]');
+            const weekOff = row.querySelector('input[name$="-weekly_off_days"], input[name="new_weekly_off_days[]"]');
+            const overtime = row.querySelector('input[name$="-overtime_hours"], input[name="new_overtime_hours[]"]');
+            const totalCell = row.querySelector('.attendance-total-duty');
+            if (!totalCell) {
+                return;
+            }
+            totalCell.textContent = formatTotal(numberValue(duty) + numberValue(weekOff) + numberValue(overtime));
+        };
+
+        tbody.addEventListener('input', (event) => {
+            if (!event.target.matches('input[name$="-days_present"], input[name$="-weekly_off_days"], input[name$="-overtime_hours"], input[name="new_days_present[]"], input[name="new_weekly_off_days[]"], input[name="new_overtime_hours[]"]')) {
+                return;
+            }
+            updateRowTotal(event.target.closest('tr'));
+        });
+
+        button.addEventListener('click', () => addEmployeeRow());
+
+        document.querySelectorAll('.existing-attendance-edit').forEach((link) => {
+            link.addEventListener('click', (event) => {
+                const existingRow = document.getElementById(`attendance-employee-${link.dataset.employeeId}`);
+                if (existingRow) {
+                    event.preventDefault();
+                    focusAttendanceRow(existingRow);
+                    return;
+                }
+
+                event.preventDefault();
+                addEmployeeRow({
+                    employeeId: link.dataset.employeeId,
+                    employeeName: link.dataset.employeeName || '',
+                    employeeCode: link.dataset.employeeCode || '',
+                    companyCode: link.dataset.companyCode || '',
+                    designation: link.dataset.designation || '',
+                });
+            });
+        });
+
+        updateSerialNumbers();
+    })();
+</script>
+{% endif %}
+{% endblock %}

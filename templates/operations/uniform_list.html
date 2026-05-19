@@ -1,0 +1,675 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .uniform-head {
+        align-items: center;
+    }
+
+    .uniform-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .uniform-stack {
+        display: grid;
+        gap: 22px;
+    }
+
+    .uniform-ledger {
+        display: grid;
+        gap: 14px;
+    }
+
+    .uniform-ledger-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: center;
+    }
+
+    .uniform-ledger-head h2 {
+        margin: 0;
+        font-size: 1.3rem;
+    }
+
+    .uniform-ledger-head p {
+        margin: 4px 0 0;
+        color: var(--muted);
+    }
+
+    .uniform-ledger-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .uniform-table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+    }
+
+    .uniform-table {
+        min-width: 1680px;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    .uniform-table th,
+    .uniform-table td {
+        border: 1px solid #cfc4b2;
+        padding: 6px;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    .uniform-table th {
+        color: #111;
+        background: #f4efe4;
+        font-size: 0.82rem;
+        letter-spacing: 0;
+    }
+
+    .uniform-table .date-col { width: 128px; }
+    .uniform-table .particulars-col { width: 240px; }
+    .uniform-table .cost-col { width: 112px; }
+    .uniform-table .item-col { width: 84px; }
+    .uniform-table .summary-col { width: 112px; }
+    .uniform-table .action-col { width: 74px; }
+
+    .uniform-table input,
+    .uniform-table select {
+        width: 100%;
+        min-height: 34px;
+        margin: 0;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        padding: 6px 7px;
+        text-align: center;
+        background: transparent;
+    }
+
+    .uniform-table input:focus,
+    .uniform-table select:focus {
+        border-color: var(--accent);
+        background: #fff;
+        outline: 0;
+    }
+
+    .uniform-table .particulars-cell {
+        display: grid;
+        gap: 6px;
+    }
+
+    .uniform-table .particulars-cell select {
+        text-align: left;
+        background: #fffdfa;
+        border-color: #e4d8c6;
+    }
+
+    .uniform-price-row td {
+        font-weight: 700;
+        background: #fbf8ef;
+    }
+
+    .uniform-cost,
+    .uniform-total,
+    .uniform-stock,
+    .uniform-grand {
+        font-weight: 800;
+        text-align: right;
+        background: #fffdfa;
+    }
+
+    .uniform-total-row td {
+        background: #cabc7b;
+        color: #050505;
+        font-weight: 800;
+    }
+
+    .uniform-stock-row td {
+        background: #fffb00;
+        color: #050505;
+        font-weight: 800;
+    }
+
+    .uniform-summary-label {
+        text-align: left !important;
+        font-size: 0.96rem;
+    }
+
+    .uniform-delete {
+        min-height: 34px;
+        padding: 7px 10px;
+        border: 1px solid #efc4bb;
+        background: transparent;
+        color: #a3261b;
+        border-radius: 8px;
+        font-weight: 700;
+    }
+
+    .uniform-save-note {
+        display: inline-flex;
+        align-items: center;
+        min-height: 34px;
+        color: var(--ok);
+        font-weight: 700;
+        opacity: 0;
+        transition: opacity 0.16s ease;
+    }
+
+    .uniform-save-note.is-visible {
+        opacity: 1;
+    }
+
+    .uniform-empty-note {
+        padding: 14px;
+        color: var(--muted);
+        background: #fffaf2;
+        border: 1px dashed #d8c8b0;
+        border-radius: 8px;
+    }
+
+    @media (max-width: 720px) {
+        .uniform-head,
+        .uniform-ledger-head {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .uniform-actions button {
+            width: 100%;
+        }
+    }
+</style>
+
+<section class="page-head uniform-head">
+    <div>
+        <h1>Uniform Ledger</h1>
+        <p>Track uniform purchases and dispatches with editable item rates, automatic cost totals, item counts, and stock balance.</p>
+    </div>
+    <div class="uniform-actions">
+        <button type="button" id="addPurchaseRow">Add Purchase Row</button>
+        <button type="button" id="addDispatchRow" class="secondary">Add Dispatch Row</button>
+        <button type="button" id="resetUniformLedger" class="secondary">Reset Ledger</button>
+    </div>
+</section>
+
+<div class="uniform-stack">
+    <section class="card uniform-ledger" data-ledger="purchase">
+        <div class="uniform-ledger-head">
+            <div>
+                <h2>Purchase</h2>
+                <p>Purchase stock increases from all item quantities entered here.</p>
+            </div>
+            <div class="uniform-ledger-actions">
+                <button type="button" class="secondary add-ledger-row">Add Row</button>
+                <button type="button" class="save-ledger-row">Save</button>
+                <span class="uniform-save-note" aria-live="polite"></span>
+            </div>
+        </div>
+        <div class="uniform-table-wrap">
+            <table class="uniform-table">
+                <thead class="uniform-table-head"></thead>
+                <tbody class="uniform-table-body"></tbody>
+                <tfoot class="uniform-table-foot"></tfoot>
+            </table>
+        </div>
+    </section>
+
+    <section class="card uniform-ledger" data-ledger="dispatch">
+        <div class="uniform-ledger-head">
+            <div>
+                <h2>Dispatch</h2>
+                <p>Dispatch stock begins from purchase stock and decreases as items are issued.</p>
+            </div>
+            <div class="uniform-ledger-actions">
+                <button type="button" class="secondary add-ledger-row">Add Row</button>
+                <button type="button" class="save-ledger-row">Save</button>
+                <span class="uniform-save-note" aria-live="polite"></span>
+            </div>
+        </div>
+        <div class="uniform-table-wrap">
+            <table class="uniform-table">
+                <thead class="uniform-table-head"></thead>
+                <tbody class="uniform-table-body"></tbody>
+                <tfoot class="uniform-table-foot"></tfoot>
+            </table>
+        </div>
+    </section>
+
+    {% if uniform_issues %}
+    <section class="card">
+        <h2 style="margin-top: 0;">Existing Uniform Issues</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Employee</th><th>Item</th><th>Site</th><th>Issue Date</th><th>Amount</th><th>Balance</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                    {% for issue in uniform_issues %}
+                    <tr>
+                        <td>{{ issue.employee }}</td>
+                        <td>{{ issue.item_name }}</td>
+                        <td>{{ issue.site }}</td>
+                        <td>{{ issue.issue_date }}</td>
+                        <td>{{ issue.issue_amount }}</td>
+                        <td>{{ issue.balance }}</td>
+                        <td>
+                            <form method="post" action="{% url 'uniform-delete' issue.pk %}" onsubmit="return confirm('Delete this uniform issue?');" style="margin: 0;">
+                                {% csrf_token %}
+                                <button type="submit" class="secondary">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+</div>
+
+{{ uniform_employees|json_script:"uniformEmployeesData" }}
+{{ uniform_sites|json_script:"uniformSitesData" }}
+{{ uniform_field_officers|json_script:"uniformFieldOfficersData" }}
+<script>
+(() => {
+    const storageKey = "msaUniformLedger.v1";
+    const employees = JSON.parse(document.getElementById("uniformEmployeesData").textContent);
+    const sites = JSON.parse(document.getElementById("uniformSitesData").textContent);
+    const fieldOfficers = JSON.parse(document.getElementById("uniformFieldOfficersData").textContent);
+    const itemDefs = [
+        ["shirt", "Shirt", 300],
+        ["pant", "Pant", 300],
+        ["lynard", "Lynard", 50],
+        ["cap", "Cap", 50],
+        ["asoCap", "ASO Cap", 60],
+        ["flap", "Flap", 50],
+        ["belt", "Belt", 70],
+        ["shoe", "Shoe", 350],
+        ["socks", "Socks", 50],
+        ["hkCoat", "HK Coat", 250],
+        ["chudidhar", "Chudidhar", 900],
+        ["safari", "Safari", 850],
+    ];
+
+    const blankRow = () => ({
+        date: "",
+        employee: "",
+        employeeId: "",
+        site: "",
+        siteId: "",
+        fieldOfficer: "",
+        quantities: Object.fromEntries(itemDefs.map(([key]) => [key, ""])),
+    });
+
+    const defaultRates = () => Object.fromEntries(itemDefs.map(([key, , value]) => [key, value]));
+
+    const defaultState = () => ({
+        purchase: { rates: defaultRates(), rows: [blankRow()] },
+        dispatch: { rates: defaultRates(), rows: [blankRow()] },
+    });
+
+    let state = loadState();
+
+    function loadState() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey));
+            if (!saved) return defaultState();
+            return {
+                purchase: normalizeLedger(saved.purchase),
+                dispatch: normalizeLedger(saved.dispatch),
+            };
+        } catch {
+            return defaultState();
+        }
+    }
+
+    function normalizeLedger(ledger) {
+        const normalized = {
+            rates: { ...defaultRates(), ...(ledger && ledger.rates ? ledger.rates : {}) },
+            rows: Array.isArray(ledger && ledger.rows) && ledger.rows.length ? ledger.rows : [blankRow()],
+        };
+        normalized.rows = normalized.rows.map((row) => ({
+            ...blankRow(),
+            ...row,
+            quantities: { ...blankRow().quantities, ...(row.quantities || {}) },
+        }));
+        return normalized;
+    }
+
+    function saveState() {
+        localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    function toNumber(value) {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    }
+
+    function formatMoney(value) {
+        return String(Math.round(value));
+    }
+
+    function rowQuantityTotal(row) {
+        return itemDefs.reduce((total, [key]) => total + toNumber(row.quantities[key]), 0);
+    }
+
+    function rowCost(row, rates) {
+        return itemDefs.reduce((total, [key]) => total + toNumber(row.quantities[key]) * toNumber(rates[key]), 0);
+    }
+
+    function itemCostTotals(ledgerName) {
+        const itemTotals = ledgerItemTotals(ledgerName);
+        return itemDefs.reduce((totals, [key]) => {
+            totals[key] = itemTotals[key] * toNumber(state[ledgerName].rates[key]);
+            return totals;
+        }, {});
+    }
+
+    function ledgerItemTotals(ledgerName) {
+        return itemDefs.reduce((totals, [key]) => {
+            totals[key] = state[ledgerName].rows.reduce((sum, row) => sum + toNumber(row.quantities[key]), 0);
+            return totals;
+        }, {});
+    }
+
+    function ledgerCostTotal(ledgerName) {
+        const ledger = state[ledgerName];
+        return ledger.rows.reduce((sum, row) => sum + rowCost(row, ledger.rates), 0);
+    }
+
+    function buildHead(table, ledgerName) {
+        const head = table.querySelector(".uniform-table-head");
+        const stockHeader = ledgerName === "purchase" ? "Total Quantity" : "Stock Available";
+        const amountHeader = ledgerName === "dispatch" ? "Dispatch Amount" : "Total Purchase";
+        head.innerHTML = `
+            <tr>
+                <th class="date-col">Date</th>
+                <th class="particulars-col">Particulars</th>
+                <th class="cost-col">Cost</th>
+                ${itemDefs.map(([, label]) => `<th class="item-col">${label}</th>`).join("")}
+                <th class="summary-col">Total</th>
+                <th class="summary-col">${stockHeader}</th>
+                <th class="summary-col">${amountHeader}</th>
+                <th class="action-col">Action</th>
+            </tr>
+        `;
+    }
+
+    function buildPriceRow(ledgerName) {
+        const ledger = state[ledgerName];
+        return `
+            <tr class="uniform-price-row">
+                <td></td>
+                <td>Item Rate</td>
+                <td></td>
+                ${itemDefs.map(([key]) => `
+                    <td>
+                        <input type="number" min="0" step="1" value="${ledger.rates[key]}" data-rate="${key}" aria-label="${key} rate">
+                    </td>
+                `).join("")}
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+        `;
+    }
+
+    function buildOptions(options, selectedValue, emptyLabel) {
+        return [
+            `<option value="">${emptyLabel}</option>`,
+            ...options.map((option) => {
+                const name = escapeAttr(option.name);
+                const selected = option.name === selectedValue ? " selected" : "";
+                const attrs = Object.entries(option)
+                    .filter(([key]) => key !== "name")
+                    .map(([key, value]) => ` data-${key.replaceAll("_", "-")}="${escapeAttr(value)}"`)
+                    .join("");
+                return `<option value="${name}"${selected}${attrs}>${name}</option>`;
+            }),
+        ].join("");
+    }
+
+    function buildRow(ledgerName, row, index) {
+        const ledger = state[ledgerName];
+        const rowTotal = rowQuantityTotal(row);
+        const cost = rowCost(row, ledger.rates);
+        return `
+            <tr>
+                <td><input type="date" value="${row.date}" data-row="${index}" data-field="date" aria-label="Date"></td>
+                <td>
+                    <div class="particulars-cell">
+                        <select data-row="${index}" data-field="employee" aria-label="Employee name">
+                            ${buildOptions(employees, row.employee, "Employee name")}
+                        </select>
+                        <select data-row="${index}" data-field="site" aria-label="Site">
+                            ${buildOptions(sites, row.site, "Site")}
+                        </select>
+                        <select data-row="${index}" data-field="fieldOfficer" aria-label="Field officer">
+                            ${buildOptions(fieldOfficers, row.fieldOfficer, "Field officer")}
+                        </select>
+                    </div>
+                </td>
+                <td class="uniform-cost">${formatMoney(cost)}</td>
+                ${itemDefs.map(([key]) => `
+                    <td>
+                        <input type="number" min="0" step="1" value="${row.quantities[key]}" data-row="${index}" data-item="${key}" aria-label="${key} quantity">
+                    </td>
+                `).join("")}
+                <td class="uniform-total">${rowTotal}</td>
+                <td class="uniform-stock">${rowTotal}</td>
+                <td class="uniform-grand">${formatMoney(cost)}</td>
+                <td><button type="button" class="uniform-delete" data-delete="${index}" aria-label="Delete row">Delete</button></td>
+            </tr>
+        `;
+    }
+
+    function escapeAttr(value) {
+        return String(value || "")
+            .replaceAll("&", "&amp;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;");
+    }
+
+    function buildFoot(ledgerName) {
+        const itemTotals = ledgerItemTotals(ledgerName);
+        const itemCosts = itemCostTotals(ledgerName);
+        const purchaseStockTotals = ledgerItemTotals("purchase");
+        const dispatchTotals = ledgerItemTotals("dispatch");
+        const stockCells = itemDefs.map(([key]) => {
+            const value = ledgerName === "dispatch"
+                ? purchaseStockTotals[key] - dispatchTotals[key]
+                : purchaseStockTotals[key];
+            return `<td>${value}</td>`;
+        }).join("");
+        const totalItemCount = Object.values(itemTotals).reduce((sum, value) => sum + value, 0);
+        const availableCount = itemDefs.reduce((sum, [key]) => {
+            return sum + (ledgerName === "dispatch" ? purchaseStockTotals[key] - dispatchTotals[key] : purchaseStockTotals[key]);
+        }, 0);
+        const totalPurchase = ledgerCostTotal(ledgerName);
+
+        return `
+            <tr class="uniform-total-row">
+                <td></td>
+                <td class="uniform-summary-label">${ledgerName === "dispatch" ? "DISPATCH AMOUNT" : "TOTAL PURCHASE"}</td>
+                <td>${formatMoney(totalPurchase)}</td>
+                ${itemDefs.map(([key]) => `<td>${formatMoney(itemCosts[key])}</td>`).join("")}
+                <td>${totalItemCount}</td>
+                <td></td>
+                <td>${formatMoney(totalPurchase)}</td>
+                <td></td>
+            </tr>
+            <tr class="uniform-stock-row">
+                <td></td>
+                <td class="uniform-summary-label">${ledgerName === "purchase" ? "TOTAL QUANTITY" : "STOCK AVAILABLE"}</td>
+                <td></td>
+                ${stockCells}
+                <td>${availableCount}</td>
+                <td>${availableCount}</td>
+                <td>${availableCount}</td>
+                <td></td>
+            </tr>
+        `;
+    }
+
+    function renderLedger(ledgerName) {
+        const section = document.querySelector(`[data-ledger="${ledgerName}"]`);
+        const table = section.querySelector(".uniform-table");
+        buildHead(table, ledgerName);
+        table.querySelector(".uniform-table-body").innerHTML = [
+            buildPriceRow(ledgerName),
+            ...state[ledgerName].rows.map((row, index) => buildRow(ledgerName, row, index)),
+        ].join("");
+        table.querySelector(".uniform-table-foot").innerHTML = buildFoot(ledgerName);
+    }
+
+    function getActiveInputMarker() {
+        const active = document.activeElement;
+        if (!(active instanceof HTMLInputElement) && !(active instanceof HTMLSelectElement)) return null;
+        const section = active.closest("[data-ledger]");
+        if (!section) return null;
+        const selectorParts = [];
+        if (active.dataset.rate) selectorParts.push(`[data-rate="${active.dataset.rate}"]`);
+        if (active.dataset.row) selectorParts.push(`[data-row="${active.dataset.row}"]`);
+        if (active.dataset.field) selectorParts.push(`[data-field="${active.dataset.field}"]`);
+        if (active.dataset.item) selectorParts.push(`[data-item="${active.dataset.item}"]`);
+        if (!selectorParts.length) return null;
+        return {
+            ledgerName: section.dataset.ledger,
+            selector: selectorParts.join(""),
+            start: active.selectionStart,
+            end: active.selectionEnd,
+        };
+    }
+
+    function restoreActiveInput(marker) {
+        if (!marker) return;
+        const section = document.querySelector(`[data-ledger="${marker.ledgerName}"]`);
+        const input = section && section.querySelector(marker.selector);
+        if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLSelectElement)) return;
+        input.focus();
+        if (input instanceof HTMLSelectElement) return;
+        try {
+            if (marker.start !== null && marker.end !== null) input.setSelectionRange(marker.start, marker.end);
+        } catch {
+            input.select();
+        }
+    }
+
+    function renderAll(options = {}) {
+        const marker = options.keepFocus ? getActiveInputMarker() : null;
+        renderLedger("purchase");
+        renderLedger("dispatch");
+        saveState();
+        restoreActiveInput(marker);
+    }
+
+    function addRow(ledgerName) {
+        state[ledgerName].rows.push(blankRow());
+        renderAll();
+    }
+
+    function getCookie(name) {
+        const cookies = document.cookie ? document.cookie.split(";") : [];
+        for (const cookie of cookies) {
+            const trimmed = cookie.trim();
+            if (trimmed.startsWith(`${name}=`)) return decodeURIComponent(trimmed.slice(name.length + 1));
+        }
+        return "";
+    }
+
+    async function saveLedgerToServer(section) {
+        saveState();
+        const note = section.querySelector(".uniform-save-note");
+        note.textContent = "Saving...";
+        note.classList.add("is-visible");
+        try {
+            const response = await fetch("{% url 'uniform-ledger-save' %}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCookie("csrftoken"),
+                },
+                body: JSON.stringify(state),
+            });
+            const payload = await response.json();
+            if (!response.ok || !payload.ok) throw new Error(payload.error || "Save failed");
+            note.textContent = "Saved to salary module";
+        } catch (error) {
+            note.textContent = "Save failed";
+        }
+        setTimeout(() => note.classList.remove("is-visible"), 1800);
+    }
+
+    document.querySelectorAll(".uniform-ledger").forEach((section) => {
+        const ledgerName = section.dataset.ledger;
+        section.querySelector(".add-ledger-row").addEventListener("click", () => addRow(ledgerName));
+        section.querySelector(".save-ledger-row").addEventListener("click", () => saveLedgerToServer(section));
+        section.addEventListener("input", handleLedgerInput);
+        section.addEventListener("change", handleLedgerInput);
+
+        function handleLedgerInput(event) {
+            const input = event.target;
+            if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLSelectElement)) return;
+
+            if (input.dataset.rate) {
+                state[ledgerName].rates[input.dataset.rate] = toNumber(input.value);
+                renderAll({ keepFocus: true });
+                return;
+            }
+
+            const rowIndex = Number(input.dataset.row);
+            if (!Number.isInteger(rowIndex)) return;
+            const row = state[ledgerName].rows[rowIndex];
+            if (!row) return;
+
+            if (input.dataset.item) {
+                row.quantities[input.dataset.item] = input.value;
+            } else if (input.dataset.field) {
+                row[input.dataset.field] = input.value;
+                if (input.dataset.field === "employee") {
+                    const selected = input.selectedOptions && input.selectedOptions[0];
+                    if (selected) {
+                        row.employeeId = selected.dataset.id || "";
+                        row.site = selected.dataset.site || row.site;
+                        row.fieldOfficer = selected.dataset.fieldOfficer || row.fieldOfficer;
+                    }
+                } else if (input.dataset.field === "site") {
+                    const selected = input.selectedOptions && input.selectedOptions[0];
+                    row.siteId = selected ? selected.dataset.id || "" : "";
+                }
+            }
+            renderAll({ keepFocus: true });
+        }
+
+        section.addEventListener("click", (event) => {
+            const button = event.target.closest("[data-delete]");
+            if (!button) return;
+            const rowIndex = Number(button.dataset.delete);
+            state[ledgerName].rows.splice(rowIndex, 1);
+            if (!state[ledgerName].rows.length) state[ledgerName].rows.push(blankRow());
+            renderAll();
+        });
+    });
+
+    document.getElementById("addPurchaseRow").addEventListener("click", () => addRow("purchase"));
+    document.getElementById("addDispatchRow").addEventListener("click", () => addRow("dispatch"));
+    document.getElementById("resetUniformLedger").addEventListener("click", () => {
+        if (!confirm("Reset all purchase and dispatch rows?")) return;
+        state = defaultState();
+        renderAll();
+    });
+
+    renderAll();
+})();
+</script>
+{% endblock %}

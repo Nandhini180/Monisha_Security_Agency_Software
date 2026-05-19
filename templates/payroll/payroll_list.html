@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+{% load payroll_display %}
+
+{% block title %}Salary Calculation{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Salary Calculation</h1>
+        <p>Fixed salary values are pulled from the site salary setup for the selected month. Earned salary is calculated from attendance, and PF, ESI, PT, Uniform, and Advance deductions are pulled into the same sheet.</p>
+    </div>
+</section>
+
+<section class="salary-filter-band">
+    <form method="get" class="salary-filter-grid">
+        <div>
+            <label for="{{ filter_form.company.id_for_label }}">Company</label>
+            {{ filter_form.company }}
+        </div>
+        <div>
+            <label for="{{ filter_form.site.id_for_label }}">Site</label>
+            {{ filter_form.site }}
+        </div>
+        <div>
+            <label for="{{ filter_form.month.id_for_label }}">Month</label>
+            {{ filter_form.month }}
+        </div>
+        <div>
+            <label for="{{ filter_form.employee.id_for_label }}">Employee</label>
+            {{ filter_form.employee }}
+        </div>
+        <div>
+            <label for="{{ filter_form.field_officer.id_for_label }}">Field Officer</label>
+            {{ filter_form.field_officer }}
+        </div>
+        <div>
+            <label for="{{ filter_form.branch.id_for_label }}">Branch</label>
+            {{ filter_form.branch }}
+        </div>
+        <div class="toolbar" style="align-self: end;">
+            <button type="submit">Load Salary Sheet</button>
+            <a class="button secondary" href="{% url 'payroll-list' %}">Reset</a>
+        </div>
+    </form>
+</section>
+
+<script>
+    (() => {
+        const filterForm = document.querySelector('form[method="get"].salary-filter-grid');
+        const companyFilter = document.getElementById('{{ filter_form.company.id_for_label }}');
+        const siteFilter = document.getElementById('{{ filter_form.site.id_for_label }}');
+        const monthFilter = document.getElementById('{{ filter_form.month.id_for_label }}');
+        const employeeFilter = document.getElementById('{{ filter_form.employee.id_for_label }}');
+        const fieldOfficerFilter = document.getElementById('{{ filter_form.field_officer.id_for_label }}');
+        const branchFilter = document.getElementById('{{ filter_form.branch.id_for_label }}');
+        const submitFilters = () => {
+            if (!filterForm) {
+                return;
+            }
+            filterForm.requestSubmit ? filterForm.requestSubmit() : filterForm.submit();
+        };
+        companyFilter?.addEventListener('change', submitFilters);
+        [siteFilter, monthFilter, employeeFilter, fieldOfficerFilter, branchFilter].forEach((filter) => {
+            filter?.addEventListener('change', () => {
+                if (siteFilter?.value && monthFilter?.value) {
+                    submitFilters();
+                }
+            });
+        });
+    })();
+</script>
+
+{% if formset and cycle %}
+<section class="salary-sheet-panel">
+    <div class="salary-sheet-toolbar">
+        <span class="badge">{{ cycle.site.name }} | {{ cycle.month|date:"F Y" }} | {{ month_days }} days</span>
+        <span class="mini">Fixed values come from site salary setup. Earned salary is auto-calculated from total duty against month days, and branch and field officer mapping stays visible in the sheet.</span>
+        <span class="salary-export-actions">
+            <a class="button ghost" href="{% url 'bank-transfer-export' cycle.pk %}">Export Bank Sheet</a>
+            <a class="button ghost" href="{% url 'salary-sheet-export' cycle.pk %}">Export Salary Sheet</a>
+        </span>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        {{ formset.management_form }}
+        <div class="table-wrap salary-table-wrap">
+            <table class="salary-table">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>Site</th>
+                        <th>Branch</th>
+                        <th>Field Officer</th>
+                        <th>Name</th>
+                        <th>Designation</th>
+                        <th>Days</th>
+                        <th>Duty</th>
+                        <th>Week_off</th>
+                        <th>OT</th>
+                        <th>Total Duty</th>
+                        <th>Fixed</th>
+                        <th>Earned</th>
+                        <th>Deduction</th>
+                        <th>Net Pay</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in salary_rows %}
+                    <tr>
+                        <td>
+                            {{ forloop.counter }}
+                            {{ row.form.id }}
+                        </td>
+                        <td>{{ row.line.employee.site.name|default:cycle.site.name }}</td>
+                        <td>{{ row.line.employee.branch.name|default:'-' }}</td>
+                        <td>{{ row.line.employee.field_officer.name|default:'-' }}</td>
+                        <td>{{ row.line.employee.full_name }}</td>
+                        <td>{{ row.line.employee.designation }}</td>
+                        <td>{{ month_days }}</td>
+                        <td>{{ row.duty }}</td>
+                        <td>{{ row.week_off }}</td>
+                        <td>{{ row.ot }}</td>
+                        <td>{{ row.total_duty }}</td>
+                        <td class="salary-cell">
+                            <div class="salary-stack">
+                                <div class="salary-line"><span>Basic</span><span class="salary-control">{{ row.form.fixed_basic_enabled }}{{ row.form.fixed_basic }}</span></div>
+                                <div class="salary-line"><span>DA</span><span class="salary-control">{{ row.form.fixed_da_enabled }}{{ row.form.fixed_da }}</span></div>
+                                <div class="salary-line"><span>HRA</span><span class="salary-control">{{ row.form.fixed_hra_enabled }}{{ row.form.fixed_hra }}</span></div>
+                                <div class="salary-line"><span>Special</span><span class="salary-control">{{ row.form.fixed_special_allowance_enabled }}{{ row.form.fixed_special_allowance }}</span></div>
+                                <div class="salary-line"><span>Conveyance</span><span class="salary-control">{{ row.form.fixed_conveyance_enabled }}{{ row.form.fixed_conveyance }}</span></div>
+                                <div class="salary-line"><span>OT</span><span class="salary-control">{{ row.form.fixed_ot_enabled }}{{ row.form.fixed_ot }}</span></div>
+                                <div class="salary-line"><span>PF Gross</span><span class="salary-control">{{ row.form.fixed_pf_gross_enabled }}{{ row.form.fixed_pf_gross }}</span></div>
+                                <div class="salary-line"><span>ESI Gross</span><span class="salary-control">{{ row.form.fixed_esi_gross_enabled }}{{ row.form.fixed_esi_gross }}</span></div>
+                                <div class="salary-total"><strong>Total: {{ row.fixed_total }}</strong></div>
+                            </div>
+                        </td>
+                        <td class="salary-cell">
+                            <div class="salary-stack">
+                                <div class="salary-line"><span>Basic</span><span class="salary-control"><input type="checkbox" {% if row.line.fixed_basic_enabled %}checked{% endif %} disabled><input type="text" value="{{ row.line.earned_basic|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>DA</span><span class="salary-control"><input type="checkbox" {% if row.line.fixed_da_enabled %}checked{% endif %} disabled><input type="text" value="{{ row.line.earned_da|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>HRA</span><span class="salary-control"><input type="checkbox" {% if row.line.fixed_hra_enabled %}checked{% endif %} disabled><input type="text" value="{{ row.line.earned_hra|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>Special</span><span class="salary-control"><input type="checkbox" {% if row.line.fixed_special_allowance_enabled %}checked{% endif %} disabled><input type="text" value="{{ row.line.earned_special_allowance|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>Conveyance</span><span class="salary-control"><input type="checkbox" {% if row.line.fixed_conveyance_enabled %}checked{% endif %} disabled><input type="text" value="{{ row.line.earned_conveyance|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>OT</span><span class="salary-control"><input type="checkbox" {% if row.line.fixed_ot_enabled %}checked{% endif %} disabled><input type="text" value="{{ row.line.earned_ot|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>PF Earned</span><span class="salary-control"><input type="checkbox" {% if row.line.fixed_pf_gross_enabled %}checked{% endif %} disabled><input type="text" value="{{ row.line.earned_pf_gross|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>ESI Earned</span><span class="salary-control"><input type="checkbox" {% if row.line.fixed_esi_gross_enabled %}checked{% endif %} disabled><input type="text" value="{{ row.line.earned_esi_gross|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>Bonus</span><span class="salary-control no-check">{{ row.form.bonus }}</span></div>
+                                <div class="salary-total"><strong>Total: {{ row.earned_total }}</strong></div>
+                            </div>
+                        </td>
+                        <td class="salary-cell">
+                            <div class="salary-stack">
+                                <div class="salary-line"><span>PF</span><span class="salary-control">{{ row.form.deduct_pf }}<input type="text" value="{{ row.line.pf_deduction|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>ESI</span><span class="salary-control">{{ row.form.deduct_esi }}<input type="text" value="{{ row.line.esi_deduction|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>PT</span><span class="salary-control">{{ row.form.deduct_pt }}<input type="text" value="{{ row.line.professional_tax|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>Uniform</span><span class="salary-control">{{ row.form.deduct_uniform }}<input type="text" value="{{ row.line.uniform_deduction|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>Advance</span><span class="salary-control">{{ row.form.deduct_advance }}<input type="text" value="{{ row.line.advance_deduction|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>Late</span><span class="salary-control"><input type="checkbox" {% if row.line.late_deduction %}checked{% endif %} disabled><input type="text" value="{{ row.line.late_deduction|input_number }}" readonly></span></div>
+                                <div class="salary-line"><span>Leave</span><span class="salary-control"><input type="checkbox" {% if row.line.leave_deduction %}checked{% endif %} disabled><input type="text" value="{{ row.line.leave_deduction|input_number }}" readonly></span></div>
+                                <div class="salary-line other-line"><span>Other</span><span class="salary-control no-check">{{ row.form.other_deduction_label }}{{ row.form.other_deduction }}</span></div>
+                                <div class="salary-total"><strong>Total: {{ row.deduction_total }}</strong></div>
+                            </div>
+                        </td>
+                        <td><strong>{{ row.line.net_salary|floatformat:0 }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="toolbar">
+            <button type="submit">Save Salary Sheet</button>
+        </div>
+    </form>
+</section>
+{% endif %}
+
+<style>
+    .page-head {
+        margin-bottom: 22px;
+    }
+    .salary-filter-band {
+        background: var(--panel);
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        margin: 0 -28px 0;
+        padding: 16px 28px 18px;
+    }
+    .salary-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        align-items: end;
+    }
+    .salary-filter-grid .toolbar {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+    }
+    .salary-sheet-panel {
+        background: var(--panel);
+        border-top: 1px solid var(--line);
+        margin: 0 -28px;
+        padding: 18px 10px 20px;
+    }
+    .salary-sheet-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+    .salary-sheet-toolbar .mini {
+        flex: 1 1 auto;
+    }
+    .salary-export-actions {
+        display: flex;
+        gap: 10px;
+        flex: 0 0 auto;
+    }
+    .salary-table {
+        min-width: 1900px;
+        table-layout: fixed;
+    }
+    .salary-table td {
+        white-space: nowrap;
+        padding: 8px 8px;
+    }
+    .salary-table th {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+        padding: 9px 8px;
+    }
+    .salary-table th:nth-child(1),
+    .salary-table td:nth-child(1) {
+        width: 62px;
+    }
+    .salary-table th:nth-child(2),
+    .salary-table td:nth-child(2),
+    .salary-table th:nth-child(3),
+    .salary-table td:nth-child(3),
+    .salary-table th:nth-child(4),
+    .salary-table td:nth-child(4) {
+        width: 120px;
+    }
+    .salary-table th:nth-child(5),
+    .salary-table td:nth-child(5),
+    .salary-table th:nth-child(6),
+    .salary-table td:nth-child(6) {
+        width: 130px;
+    }
+    .salary-table th:nth-child(7),
+    .salary-table td:nth-child(7),
+    .salary-table th:nth-child(8),
+    .salary-table td:nth-child(8),
+    .salary-table th:nth-child(9),
+    .salary-table td:nth-child(9),
+    .salary-table th:nth-child(10),
+    .salary-table td:nth-child(10),
+    .salary-table th:nth-child(11),
+    .salary-table td:nth-child(11) {
+        width: 112px;
+    }
+    .salary-table th:nth-child(12),
+    .salary-table td:nth-child(12),
+    .salary-table th:nth-child(13),
+    .salary-table td:nth-child(13),
+    .salary-table th:nth-child(14),
+    .salary-table td:nth-child(14) {
+        width: 238px;
+    }
+    .salary-table th:nth-child(15),
+    .salary-table td:nth-child(15) {
+        width: 96px;
+    }
+    .salary-table input[type="text"],
+    .salary-table input[type="number"] {
+        width: 104px;
+        min-width: 0;
+        margin-top: 0;
+        padding: 6px 8px;
+        border-radius: 8px;
+    }
+    .salary-table input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        min-width: 16px;
+        margin: 0;
+    }
+    .salary-table input[readonly] {
+        background: #f9f6ef;
+    }
+    .salary-cell {
+        min-width: 238px;
+    }
+    .salary-stack {
+        display: grid;
+        gap: 5px;
+        padding-bottom: 8px;
+    }
+    .salary-line {
+        display: grid;
+        grid-template-columns: minmax(88px, 96px) minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+        min-height: 32px;
+    }
+    .salary-line > span:first-child {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.2;
+    }
+    .salary-control {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+    }
+    .salary-control input[type="checkbox"] {
+        flex: 0 0 auto;
+    }
+    .salary-control.no-check > * {
+        flex: 1 1 auto;
+    }
+    .salary-control.no-check input[type="text"],
+    .salary-control.no-check input[type="number"] {
+        width: 100%;
+    }
+    .other-line .salary-control.no-check {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 86px;
+        gap: 7px;
+    }
+    .salary-total {
+        padding: 4px 0 2px;
+    }
+    .salary-table-wrap {
+        max-height: calc(100vh - 250px);
+        overflow: auto;
+        padding-bottom: 22px;
+    }
+    .salary-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+    @media (max-width: 760px) {
+        .salary-filter-grid {
+            grid-template-columns: 1fr;
+        }
+        .salary-sheet-toolbar {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+        .salary-export-actions {
+            flex-wrap: wrap;
+        }
+    }
+</style>
+{% endblock %}

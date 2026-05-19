@@ -1,0 +1,58 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: payrollsuite_web
+    command: /app/entrypoint.sh
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SECRET_KEY: changeme-in-production
+      DJANGO_DEBUG: "1"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0
+      DJANGO_DB_ENGINE: django.db.backends.postgresql
+      DJANGO_DB_NAME: payrollsuite
+      DJANGO_DB_USER: payrolluser
+      DJANGO_DB_PASSWORD: payrollpass
+      DJANGO_DB_HOST: db
+      DJANGO_DB_PORT: "5432"
+    volumes:
+      - .:/app
+      - payroll_media:/app/media
+      - payroll_static:/app/staticfiles
+    restart: unless-stopped
+  db:
+    image: postgres:17
+    container_name: payrollsuite_db
+    environment:
+      POSTGRES_DB: payrollsuite
+      POSTGRES_USER: payrolluser
+      POSTGRES_PASSWORD: payrollpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payrolluser -d payrollsuite"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  adminer:
+    image: adminer:latest
+    container_name: payrollsuite_adminer
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  payroll_media:
+  payroll_static:

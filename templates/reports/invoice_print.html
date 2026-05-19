@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Invoice {{ invoice.invoice_number }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 28px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+        th, td { border: 1px solid #666; padding: 10px; text-align: left; }
+    </style>
+</head>
+<body>
+    <h1>{{ invoice.company }}</h1>
+    <p><strong>Invoice No:</strong> {{ invoice.invoice_number }}</p>
+    <p><strong>Client:</strong> {{ invoice.client }}</p>
+    <p><strong>Site:</strong> {{ invoice.site }}</p>
+    <p><strong>Bill Period:</strong> {{ invoice.bill_period_start }} to {{ invoice.bill_period_end }}</p>
+    <table>
+        <thead>
+            <tr><th>Description</th><th>HSN</th><th>Persons</th><th>Rate</th><th>Duty Days</th><th>Amount</th></tr>
+        </thead>
+        <tbody>
+            {% for line in invoice.lines.all %}
+            <tr>
+                <td>{{ line.description }}</td>
+                <td>{{ line.hsn_code }}</td>
+                <td>{{ line.number_of_persons }}</td>
+                <td>{{ line.rate_per_month }}</td>
+                <td>{{ line.duty_days }}</td>
+                <td>{{ line.amount }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p><strong>Taxable Amount:</strong> {{ invoice.taxable_amount }}</p>
+    <p><strong>Total Amount:</strong> {{ invoice.total_amount }}</p>
+    <p><strong>Amount in Words:</strong> {{ invoice.amount_in_words }}</p>
+</body>
+</html>

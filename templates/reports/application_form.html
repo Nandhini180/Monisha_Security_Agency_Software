@@ -1,0 +1,156 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ employee.employee_code }} Application Form</title>
+    <link rel="stylesheet" href="{% static 'reports/application_form/application_form.css' %}">
+</head>
+<body>
+    {% if editable_template %}
+    <div class="application-toolbar">
+        <a class="toolbar-link" href="{% url 'employee-list' %}">Employee Master Data</a>
+        <a
+            class="toolbar-link"
+            id="download-application-pdf"
+            href="{% url 'employee-application-form' employee.pk %}?download=1"
+            data-filename="{{ employee.employee_code|lower }}-application-form.pdf"
+        >PDF</a>
+        <button class="toolbar-button" type="submit" form="application-form-editor">Save</button>
+    </div>
+    {% endif %}
+
+    <main class="sheet application-{{ application_company.code|default:'MSA'|lower }}" aria-label="{{ application_company.name|default:'Monisha Security Agency' }} admission form">
+        <header class="letterhead">
+            <img class="agency-logo" src="{% static application_company.logo|default:'reports/application_form/assets/logo.png' %}" alt="{{ application_company.name|default:'Monisha Security Agency' }} logo">
+            {% if application_company.code == 'A9' %}
+            <div class="contact-block">
+                <div>Ph&nbsp;:&nbsp; 044-42809299</div>
+                <div>Cell&nbsp;:&nbsp; 9841671099</div>
+            </div>
+            {% elif application_company.code == 'TSA' %}
+            <div class="contact-block">
+                <div>Ph&nbsp;:&nbsp; 044-2574 2099</div>
+                <div>Cell&nbsp;:&nbsp; 9884269996</div>
+            </div>
+            {% else %}
+            <div class="contact-block">
+                <div><span class="phone-mark">&#9742;</span> Off&nbsp;:&nbsp; 4850 1183</div>
+                <div>Mob&nbsp;:&nbsp; 9381029301</div>
+            </div>
+            {% endif %}
+            <h1>{{ application_company.display_name|default:'MONISHA SECURITY AGENCY' }}</h1>
+            {% if application_company.subtitle %}
+            <p class="letterhead-subtitle">{{ application_company.subtitle }}</p>
+            {% endif %}
+            {% if application_company.code == 'TSA' %}
+            <p>
+                <span>No. 97/102, Kamaraj Colony, Ellayamudali Street,</span>
+                <span>Korukkupet, Chennai - 600 021</span>
+            </p>
+            {% else %}
+            <p>{{ application_company.address|default:'Head Office : No.618, T.H. Road, Thai Apartment (Basement), Tondiarpet, Chennai - 600 081.' }}</p>
+            {% endif %}
+        </header>
+
+        <form id="application-form-editor" class="print-form" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <section class="form-title-row">
+                <div class="serial">
+                    <span>S.No.</span>
+                    <span>:</span>
+                    <input class="serial-value" type="text" value="{{ application_reference|default:employee.employee_code }}" readonly>
+                </div>
+                <h2>ADMISSION FORM</h2>
+                <label class="date-line">
+                    Date&nbsp;:&nbsp;
+                    <input type="text" value="{{ employee.date_of_joining|date:'d/m/Y' }}" readonly>
+                    <input name="date_of_joining" type="hidden" value="{{ employee.date_of_joining|date:'Y-m-d' }}">
+                </label>
+            </section>
+
+            <label class="photo-box" aria-label="Passport size photo">
+                {% if employee.photo %}
+                <img src="{{ employee.photo.url }}" alt="{{ employee.full_name }} photo">
+                {% endif %}
+                {% if editable_template %}
+                <input name="photo" type="file" accept="image/*">
+                {% endif %}
+            </label>
+
+            <section class="application-form">
+                <div class="field name-field">
+                    <label for="full_name">பெயர் / Name</label>
+                    <span class="colon">:</span>
+                    <input id="full_name" name="full_name" type="text" value="{{ employee.full_name }}">
+                </div>
+
+                <div class="field father-field two-line-label">
+                    <label for="father_or_husband_name">
+                        <span>தந்தை / கணவர் பெயர்</span>
+                        <span>Father / Husband Name</span>
+                    </label>
+                    <span class="colon">:</span>
+                    <input id="father_or_husband_name" name="father_or_husband_name" type="text" value="{{ employee.father_or_husband_name }}">
+                </div>
+
+                <div class="field age-field">
+                    <label for="age">வயது / Age</label>
+                    <span class="colon">:</span>
+                    <input id="age" type="text" value="{{ employee.age|default:'' }}" readonly>
+                </div>
+
+                <div class="field qualification-field">
+                    <label for="qualification">கல்வி தகுதி / Qualification</label>
+                    <span class="colon">:</span>
+                    <input id="qualification" name="qualification" type="text" value="{{ employee.qualification }}">
+                </div>
+
+                <div class="field address-field two-line-label tall-field">
+                    <label for="address">
+                        <span>தொடர்பு கொள்ள வேண்டிய</span>
+                        <span>முகவரி / Address</span>
+                    </label>
+                    <span class="colon">:</span>
+                    <textarea id="address" name="address">{{ employee.current_address|default:employee.permanent_address }}</textarea>
+                </div>
+
+                <div class="field nominee-field">
+                    <label for="nominee_name">வாரிசுதாரர் / Nominee</label>
+                    <span class="colon">:</span>
+                    <input id="nominee_name" name="nominee_name" type="text" value="{{ employee.nominee_name }}">
+                </div>
+
+                <div class="field experience-field">
+                    <label for="experience">முன் அனுபவம் / Experience</label>
+                    <span class="colon">:</span>
+                    <input id="experience" name="experience" type="text" value="{{ employee.experience }}">
+                </div>
+
+                <div class="field contact-field">
+                    <label for="contact_number">செல் நெ. / Contact Number</label>
+                    <span class="colon">:</span>
+                    <input id="contact_number" name="contact_number" type="text" value="{{ employee.contact_number }}">
+                </div>
+
+                <div class="field emergency-field two-line-label">
+                    <label for="emergency_number">
+                        <span>போன் நெ. /</span>
+                        <span>Emergency Contact Number</span>
+                    </label>
+                    <span class="colon">:</span>
+                    <input id="emergency_number" name="emergency_number" type="text" value="{{ employee.emergency_number }}">
+                </div>
+            </section>
+        </form>
+
+        <div class="signature">Signature</div>
+    </main>
+
+    {% if editable_template %}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-yz3rA6xjP7Bq1HtV6nRvWmvMRGsiE9zraFMvx6bMpiKFFitvolG/GpNZgbf+168Q5e0siJVo9hw3rroWAt4EvsA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    {% endif %}
+    <script src="{% static 'reports/application_form/application_form.js' %}"></script>
+</body>
+</html>

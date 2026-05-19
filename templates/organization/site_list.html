@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+
+{% block title %}Sites{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Sites</h1>
+        <p>This setup page manages branches, field officers, designations, and site details from one place.</p>
+    </div>
+</section>
+
+<section class="grid setup-grid">
+    <article class="card stack">
+        <div class="toolbar section-head">
+            <strong>{% if editing_branch %}Edit Branch{% else %}Add Branch{% endif %}</strong>
+            {% if editing_branch %}
+            <a class="button secondary" href="{% url 'site-list' %}">Cancel</a>
+            {% endif %}
+        </div>
+        <form method="post" class="stack">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="branch">
+            {% if editing_branch %}<input type="hidden" name="branch_id" value="{{ editing_branch.pk }}">{% endif %}
+            {% for field in branch_form %}
+            <div>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}
+                <div class="mini" style="color: var(--warn);">{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit">{% if editing_branch %}Update Branch{% else %}Save Branch{% endif %}</button>
+        </form>
+    </article>
+
+    <article class="card stack">
+        <div class="toolbar section-head">
+            <strong>{% if editing_field_officer %}Edit Field Officer{% else %}Add Field Officer{% endif %}</strong>
+            {% if editing_field_officer %}
+            <a class="button secondary" href="{% url 'site-list' %}">Cancel</a>
+            {% endif %}
+        </div>
+        <form method="post" class="stack">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="field_officer">
+            {% if editing_field_officer %}<input type="hidden" name="field_officer_id" value="{{ editing_field_officer.pk }}">{% endif %}
+            {% for field in field_officer_form %}
+            <div>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}
+                <div class="mini" style="color: var(--warn);">{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit">{% if editing_field_officer %}Update Field Officer{% else %}Save Field Officer{% endif %}</button>
+        </form>
+    </article>
+
+    <article class="card stack">
+        <div class="toolbar section-head">
+            <strong>{% if editing_designation %}Edit Designation{% else %}Add Designation{% endif %}</strong>
+            {% if editing_designation %}
+            <a class="button secondary" href="{% url 'site-list' %}">Cancel</a>
+            {% endif %}
+        </div>
+        <form method="post" class="stack">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="designation">
+            {% if editing_designation %}<input type="hidden" name="designation_id" value="{{ editing_designation.pk }}">{% endif %}
+            {% for field in designation_form %}
+            <div>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}
+                <div class="mini" style="color: var(--warn);">{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit">{% if editing_designation %}Update Designation{% else %}Save Designation{% endif %}</button>
+        </form>
+    </article>
+
+    <article class="card stack site-card">
+        <div class="toolbar section-head">
+            <strong>{% if editing_site_rule %}Edit Site Salary Setup{% else %}Add Site Salary Setup{% endif %}</strong>
+            {% if editing_site_rule %}
+            <a class="button secondary" href="{% url 'site-list' %}">Cancel</a>
+            {% endif %}
+        </div>
+        <form method="post" class="stack">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="site">
+            {% if editing_site_rule %}<input type="hidden" name="salary_rule_id" value="{{ editing_site_rule.pk }}">{% endif %}
+            {% if site_form.instance.pk %}<input type="hidden" name="site_id" value="{{ site_form.instance.pk }}">{% endif %}
+            <div class="grid site-form-grid">
+                {% for field in site_form %}
+                <div class="{% if field.name == 'address' %}span-2{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                    <div class="mini">{{ field.help_text }}</div>
+                    {% endif %}
+                    {% for error in field.errors %}
+                    <div class="mini" style="color: var(--warn);">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mini">Select the site details and designation. Salary calculation remains manual on the salary sheet.</div>
+            <button type="submit">{% if editing_site_rule %}Update Site Salary Setup{% else %}Save Site Salary Setup{% endif %}</button>
+        </form>
+    </article>
+</section>
+
+<section class="two-col" style="margin-top: 18px;">
+    <article class="card">
+        <h2 style="margin-top: 0;">Branches</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Branch Name</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for branch in branches %}
+                    <tr>
+                        <td>{{ branch.company.name }}</td>
+                        <td>{{ branch.name }}</td>
+                        <td>{{ branch.is_active|yesno:'Active,Inactive' }}</td>
+                        <td>
+                            <div class="inline-actions">
+                                <a class="table-link" href="{% url 'site-list' %}?edit_branch={{ branch.pk }}">Edit</a>
+                                <form method="post" onsubmit="return confirm('Delete branch {{ branch.name|escapejs }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_branch">
+                                    <input type="hidden" name="branch_id" value="{{ branch.pk }}">
+                                    <button type="submit" class="link-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">No branches added yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="card">
+        <h2 style="margin-top: 0;">Field Officers</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Branch</th>
+                        <th>Name</th>
+                        <th>Phone</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for officer in field_officers %}
+                    <tr>
+                        <td>{{ officer.company.name }}</td>
+                        <td>{{ officer.branch.name|default:'-' }}</td>
+                        <td>{{ officer.name }}</td>
+                        <td>{{ officer.phone_number|default:'-' }}</td>
+                        <td>
+                            <div class="inline-actions">
+                                <a class="table-link" href="{% url 'site-list' %}?edit_field_officer={{ officer.pk }}">Edit</a>
+                                <form method="post" onsubmit="return confirm('Delete field officer {{ officer.name|escapejs }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_field_officer">
+                                    <input type="hidden" name="field_officer_id" value="{{ officer.pk }}">
+                                    <button type="submit" class="link-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">No field officers added yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<section class="two-col" style="margin-top: 18px;">
+    <article class="card">
+        <h2 style="margin-top: 0;">Designations</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Designation</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for designation in designations %}
+                    <tr>
+                        <td>{{ designation.company.name }}</td>
+                        <td>{{ designation.name }}</td>
+                        <td>{{ designation.is_active|yesno:'Active,Inactive' }}</td>
+                        <td>
+                            <div class="inline-actions">
+                                <a class="table-link" href="{% url 'site-list' %}?edit_designation={{ designation.pk }}">Edit</a>
+                                <form method="post" onsubmit="return confirm('Delete designation {{ designation.name|escapejs }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_designation">
+                                    <input type="hidden" name="designation_id" value="{{ designation.pk }}">
+                                    <button type="submit" class="link-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">No designations added yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="card">
+        <h2 style="margin-top: 0;">Site Salary Setups</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Branch</th>
+                        <th>Field Officer</th>
+                        <th>Designation</th>
+                        <th>Basic</th>
+                        <th>PF Gross</th>
+                        <th>ESI Gross</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rule in site_rules %}
+                    <tr>
+                        <td>{{ rule.site.company.name }}</td>
+                        <td>{{ rule.site.branch.name|default:'-' }}</td>
+                        <td>{{ rule.site.field_officer.name|default:'-' }}</td>
+                        <td>{{ rule.designation }}</td>
+                        <td>{{ rule.basic }}</td>
+                        <td>{{ rule.pf_gross }}</td>
+                        <td>{{ rule.esi_gross }}</td>
+                        <td>{{ rule.site.status }}</td>
+                        <td>
+                            <div class="inline-actions">
+                                <a class="table-link" href="{% url 'site-list' %}?edit_salary_rule={{ rule.pk }}">Edit</a>
+                                <form method="post" onsubmit="return confirm('Delete site salary setup for {{ rule.site.name|escapejs }} - {{ rule.designation|escapejs }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_site_rule">
+                                    <input type="hidden" name="salary_rule_id" value="{{ rule.pk }}">
+                                    <button type="submit" class="link-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9">No site salary setups added yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+<style>
+    .setup-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+    .site-card {
+        grid-column: span 2;
+    }
+    .site-form-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .span-2 {
+        grid-column: span 2;
+    }
+    .section-head {
+        justify-content: space-between;
+    }
+    .table-link {
+        color: var(--accent);
+        font-weight: 600;
+    }
+    .inline-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .inline-actions form {
+        margin: 0;
+    }
+    .link-danger {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--warn);
+        font-weight: 700;
+    }
+    @media (max-width: 1200px) {
+        .site-form-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 900px) {
+        .setup-grid {
+            grid-template-columns: 1fr;
+        }
+        .site-card {
+            grid-column: span 1;
+        }
+        .site-form-grid {
+            grid-template-columns: 1fr;
+        }
+        .span-2 {
+            grid-column: span 1;
+        }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,520 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Invoices</h1>
+        <p>Supports GST and manual invoices, monthly copy-forward workflow, numbering, and receipt tracking for outstanding management.</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="{% url 'invoice-create' %}">Generate Invoice Form</a>
+    </div>
+</section>
+
+<section class="card invoice-filter-card">
+    <div class="invoice-filter-grid">
+        <label>Month
+            <input type="month" id="invoiceMonthFilter">
+        </label>
+        <label>Invoice Number
+            <input type="search" id="invoiceNumberFilter" placeholder="Search invoice no">
+        </label>
+        <label>Client
+            <select id="invoiceClientFilter">
+                <option value="">All clients</option>
+            </select>
+        </label>
+        <button type="button" class="button secondary compact-action" id="clearInvoiceFilters">Clear</button>
+    </div>
+</section>
+
+<div class="card">
+    <div class="table-wrap invoice-module-table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Invoice No</th>
+                    <th>Type</th>
+                    <th>Client</th>
+                    <th>Date</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                    <th>Receipt</th>
+                </tr>
+            </thead>
+            <tbody id="invoiceModuleRows">
+                {% for invoice in invoices %}
+                <tr data-invoice-row data-invoice-id="db-{{ invoice.pk }}" data-invoice-no="{{ invoice.invoice_number }}" data-client="{{ invoice.client }}" data-month="{{ invoice.invoice_date|date:'Y-m' }}">
+                    <td><a href="{% url 'invoice-detail' invoice.pk %}">{{ invoice.invoice_number }}</a></td>
+                    <td>{{ invoice.get_invoice_type_display }}</td>
+                    <td>{{ invoice.client }}</td>
+                    <td>{{ invoice.invoice_date|date:'d-M-Y' }}</td>
+                    <td>{{ invoice.total_amount }}</td>
+                    <td>{{ invoice.get_status_display }}</td>
+                    <td class="invoice-actions-cell">
+                        <a class="button secondary compact-action" href="{% url 'invoice-detail' invoice.pk %}">View</a>
+                        <form method="post" action="{% url 'invoice-delete' invoice.pk %}" onsubmit="return confirm('Delete invoice {{ invoice.invoice_number|escapejs }}?');" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" class="compact-action secondary">Delete</button>
+                        </form>
+                        {% with receipt=invoice.receipts.first %}
+                        <button type="button" class="compact-action receipt-save-button{% if receipt %} is-saved{% endif %}" data-receipt-save="db-{{ invoice.pk }}">{% if receipt %}Saved{% else %}Save{% endif %}</button>
+                        {% endwith %}
+                    </td>
+                    <td>
+                        {% with receipt=invoice.receipts.first %}
+                        <div class="receipt-stack" data-receipt-key="db-{{ invoice.pk }}" data-save-url="{% url 'invoice-receipt-update' invoice.pk %}">
+                            <input type="number" step="0.01" min="0" data-receipt-field="amount" placeholder="Amount" value="{{ receipt.amount_received|default_if_none:'' }}">
+                            <input type="date" data-receipt-field="date" value="{{ receipt.received_date|date:'Y-m-d' }}">
+                            <select data-receipt-field="bankName">
+                                <option value="">Bank name</option>
+                                <option value="HDFC" {% if receipt.bank_name == 'HDFC' %}selected{% endif %}>HDFC</option>
+                                <option value="Axis" {% if receipt.bank_name == 'Axis' %}selected{% endif %}>Axis</option>
+                                <option value="BOI" {% if receipt.bank_name == 'BOI' %}selected{% endif %}>BOI</option>
+                                <option value="Union" {% if receipt.bank_name == 'Union' %}selected{% endif %}>Union</option>
+                                <option value="BOB" {% if receipt.bank_name == 'BOB' %}selected{% endif %}>BOB</option>
+                                <option value="Indian" {% if receipt.bank_name == 'Indian' %}selected{% endif %}>Indian</option>
+                            </select>
+                        </div>
+                        {% endwith %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr data-empty-row><td colspan="8">No invoices added yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="invoice-filter-empty" id="invoiceFilterEmpty" hidden>No invoices match the selected filters.</p>
+</div>
+
+<style>
+    .invoice-filter-card {
+        margin-bottom: 18px;
+    }
+
+    .invoice-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(180px, 1fr)) auto;
+        gap: 12px;
+        align-items: end;
+    }
+
+    .invoice-filter-grid label,
+    .receipt-stack {
+        display: grid;
+        gap: 6px;
+    }
+
+    .invoice-filter-grid label {
+        color: var(--muted);
+        font-weight: 700;
+        font-size: 0.84rem;
+    }
+
+    .invoice-filter-grid input,
+    .invoice-filter-grid select,
+    .receipt-stack input,
+    .receipt-stack select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 9px 10px;
+        font: inherit;
+        background: #fff;
+        color: var(--text);
+    }
+
+    .invoice-module-table-wrap table {
+        min-width: 1280px;
+    }
+
+    .receipt-stack {
+        min-width: 150px;
+    }
+
+    .invoice-actions-cell {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        flex-wrap: wrap;
+        min-width: 170px;
+    }
+
+    .receipt-stack input,
+    .receipt-stack select {
+        min-height: 34px;
+        padding: 7px 8px;
+        font-size: 0.88rem;
+    }
+
+    .invoice-filter-empty {
+        margin: 14px 0 0;
+        color: var(--muted);
+        font-weight: 700;
+    }
+
+    .receipt-save-button.is-saved {
+        background: #1f7a4d;
+        border-color: #1f7a4d;
+    }
+
+    @media (max-width: 980px) {
+        .invoice-filter-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .invoice-filter-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    (function () {
+        const storageKey = "msa_billing_invoice_forms_v2";
+        const receiptStorageKey = "msa_billing_invoice_receipts_v1";
+        const bankOptions = ["HDFC", "Axis", "BOI", "Union", "BOB", "Indian"];
+        const rows = document.getElementById("invoiceModuleRows");
+        const monthFilter = document.getElementById("invoiceMonthFilter");
+        const numberFilter = document.getElementById("invoiceNumberFilter");
+        const clientFilter = document.getElementById("invoiceClientFilter");
+        const clearFilters = document.getElementById("clearInvoiceFilters");
+        const emptyFilterMessage = document.getElementById("invoiceFilterEmpty");
+        if (!rows) return;
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function formatDate(value) {
+            if (!value) return "";
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return value;
+            return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace(/ /g, "-");
+        }
+
+        function formatMoney(value) {
+            return (Number(value) || 0).toLocaleString("en-IN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+        }
+
+        function roundMoney(value) {
+            return Math.round((Number(value) || 0) * 100) / 100;
+        }
+
+        function extractMsaSerial(invoiceNumber) {
+            const match = String(invoiceNumber || "").trim().match(/^M(\d{4})$/);
+            return match ? Number(match[1]) || 0 : 0;
+        }
+
+        function compareInvoicesAscending(left, right) {
+            const leftSerial = extractMsaSerial(left.invoiceNumber) || Number.MAX_SAFE_INTEGER;
+            const rightSerial = extractMsaSerial(right.invoiceNumber) || Number.MAX_SAFE_INTEGER;
+            if (leftSerial !== rightSerial) return leftSerial - rightSerial;
+            return String(left.invoiceNumber || "").localeCompare(String(right.invoiceNumber || ""), undefined, { numeric: true });
+        }
+
+        function totalFor(invoice) {
+            const taxable = (invoice.lines || []).reduce((sum, line) => sum + (Number(line.amount) || Number(line.ratePerMonth) || 0), 0);
+            const cgst = invoice.invoiceType === "gst" ? roundMoney(taxable * ((Number(invoice.cgstRate) || 0) / 100)) : 0;
+            const sgst = invoice.invoiceType === "gst" ? roundMoney(taxable * ((Number(invoice.sgstRate) || 0) / 100)) : 0;
+            const igst = invoice.invoiceType === "gst" ? roundMoney(taxable * ((Number(invoice.igstRate) || 0) / 100)) : 0;
+            return roundMoney(taxable + cgst + sgst + igst + (Number(invoice.roundOff) || 0));
+        }
+
+        function loadReceiptState() {
+            try {
+                const value = JSON.parse(localStorage.getItem(receiptStorageKey));
+                return value && typeof value === "object" ? value : {};
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function saveReceiptState(receipts) {
+            localStorage.setItem(receiptStorageKey, JSON.stringify(receipts));
+        }
+
+        function csrfToken() {
+            return document.cookie
+                .split(";")
+                .map((item) => item.trim())
+                .find((item) => item.startsWith("csrftoken="))
+                ?.split("=")[1] || "";
+        }
+
+        let saved = null;
+        try {
+            saved = JSON.parse(localStorage.getItem(storageKey));
+        } catch (error) {
+            saved = null;
+        }
+
+        const receiptState = loadReceiptState();
+        const invoices = saved && Array.isArray(saved.invoices) ? saved.invoices.slice().sort(compareInvoicesAscending) : [];
+
+        function saveInvoices(nextInvoices) {
+            const nextState = Object.assign({}, saved || {}, { invoices: nextInvoices });
+            delete nextState.lastMsaSerial;
+            localStorage.setItem(storageKey, JSON.stringify(nextState));
+        }
+
+        function receiptTemplate(key, receipt) {
+            const selectedBank = receipt?.bankName || "";
+            const options = [`<option value="">Bank name</option>`].concat(bankOptions.map((bank) => {
+                const selected = bank === selectedBank ? " selected" : "";
+                return `<option value="${escapeHtml(bank)}"${selected}>${escapeHtml(bank)}</option>`;
+            })).join("");
+            return `
+                <div class="receipt-stack" data-receipt-key="${escapeHtml(key)}">
+                    <input type="number" step="0.01" min="0" data-receipt-field="amount" placeholder="Amount" value="${escapeHtml(receipt?.amount || "")}">
+                    <input type="date" data-receipt-field="date" value="${escapeHtml(receipt?.date || "")}">
+                    <select data-receipt-field="bankName">${options}</select>
+                </div>
+            `;
+        }
+
+        const empty = rows.querySelector("[data-empty-row]");
+        if (empty && invoices.length) empty.remove();
+
+        function deleteInvoice(id) {
+            const invoice = invoices.find((item) => item.id === id);
+            if (!invoice) return;
+            if (!confirm(`Delete invoice ${invoice.invoiceNumber}?`)) return;
+            saveInvoices(invoices.filter((item) => item.id !== id));
+            delete receiptState[`local-${id}`];
+            saveReceiptState(receiptState);
+            window.location.reload();
+        }
+
+        invoices.forEach((invoice) => {
+            const row = document.createElement("tr");
+            const typeLabel = invoice.invoiceType === "manual" ? "Manual Invoice" : "GST Invoice";
+            const receiptKey = `local-${invoice.id}`;
+            const receipt = receiptState[receiptKey] || invoice.receipt || {};
+            row.dataset.invoiceRow = "";
+            row.dataset.invoiceId = receiptKey;
+            row.dataset.invoiceNo = invoice.invoiceNumber || "";
+            row.dataset.client = invoice.clientName || "";
+            row.dataset.month = String(invoice.invoiceDate || "").slice(0, 7);
+            row.innerHTML = `
+                <td><a href="{% url 'invoice-create' %}?invoice=${encodeURIComponent(invoice.id)}">${escapeHtml(invoice.invoiceNumber)}</a></td>
+                <td>${typeLabel}</td>
+                <td>${escapeHtml(invoice.clientName)}</td>
+                <td>${formatDate(invoice.invoiceDate)}</td>
+                <td>${formatMoney(totalFor(invoice))}</td>
+                <td>${escapeHtml(invoice.status || "Generated")}</td>
+                <td class="invoice-actions-cell">
+                    <a class="button secondary compact-action" href="{% url 'invoice-create' %}?invoice=${encodeURIComponent(invoice.id)}&edit=1">Edit</a>
+                    <button type="button" class="compact-action delete-local-invoice" data-id="${escapeHtml(invoice.id)}">Delete</button>
+                    <button type="button" class="compact-action receipt-save-button" data-receipt-save="${escapeHtml(receiptKey)}">Save</button>
+                </td>
+                <td>${receiptTemplate(receiptKey, receipt)}</td>
+            `;
+            rows.appendChild(row);
+        });
+
+        function hydrateReceipts() {
+            rows.querySelectorAll(".receipt-stack").forEach((stack) => {
+                if (stack.dataset.saveUrl) return;
+                const key = stack.dataset.receiptKey;
+                const localId = key.replace(/^local-/, "");
+                const invoice = invoices.find((item) => String(item.id) === localId);
+                const receipt = receiptState[key] || invoice?.receipt || {};
+                stack.querySelector('[data-receipt-field="amount"]').value = receipt.amount || "";
+                stack.querySelector('[data-receipt-field="date"]').value = receipt.date || "";
+                stack.querySelector('[data-receipt-field="bankName"]').value = receipt.bankName || "";
+            });
+        }
+
+        function buildClientOptions() {
+            const selected = clientFilter.value;
+            const clients = Array.from(rows.querySelectorAll("[data-invoice-row]"))
+                .map((row) => row.dataset.client || "")
+                .filter(Boolean)
+                .sort((a, b) => a.localeCompare(b));
+            const uniqueClients = [...new Set(clients)];
+            clientFilter.innerHTML = `<option value="">All clients</option>${uniqueClients.map((client) => `<option value="${escapeHtml(client)}">${escapeHtml(client)}</option>`).join("")}`;
+            clientFilter.value = uniqueClients.includes(selected) ? selected : "";
+        }
+
+        function applyFilters() {
+            const monthValue = monthFilter.value;
+            const invoiceValue = numberFilter.value.trim().toLowerCase();
+            const clientValue = clientFilter.value;
+            let visibleCount = 0;
+
+            rows.querySelectorAll("[data-invoice-row]").forEach((row) => {
+                const matchesMonth = !monthValue || row.dataset.month === monthValue;
+                const matchesInvoice = !invoiceValue || String(row.dataset.invoiceNo || "").toLowerCase().includes(invoiceValue);
+                const matchesClient = !clientValue || row.dataset.client === clientValue;
+                const isVisible = matchesMonth && matchesInvoice && matchesClient;
+                row.hidden = !isVisible;
+                if (isVisible) visibleCount += 1;
+            });
+
+            const currentEmpty = rows.querySelector("[data-empty-row]");
+            if (currentEmpty) currentEmpty.hidden = Boolean(rows.querySelector("[data-invoice-row]"));
+            emptyFilterMessage.hidden = visibleCount > 0 || !rows.querySelector("[data-invoice-row]");
+        }
+
+        hydrateReceipts();
+        buildClientOptions();
+        applyFilters();
+
+        function receiptData(stack) {
+            return {
+                amount: stack.querySelector('[data-receipt-field="amount"]').value,
+                date: stack.querySelector('[data-receipt-field="date"]').value,
+                bankName: stack.querySelector('[data-receipt-field="bankName"]').value,
+            };
+        }
+
+        function receiptHasValues(receipt) {
+            return Boolean(receipt?.amount || receipt?.date || receipt?.bankName);
+        }
+
+        function setReceiptButtonSaved(button, isSaved) {
+            if (!button) return;
+            button.classList.toggle("is-saved", Boolean(isSaved));
+            button.textContent = isSaved ? "Saved" : "Save";
+        }
+
+        function showReceiptError(button) {
+            if (!button) return;
+            button.textContent = "Error";
+            button.classList.remove("is-saved");
+            window.setTimeout(() => {
+                button.textContent = "Save";
+            }, 1600);
+        }
+
+        function markReceiptUnsaved(key) {
+            const button = rows.querySelector(`.receipt-save-button[data-receipt-save="${CSS.escape(key)}"]`);
+            setReceiptButtonSaved(button, false);
+        }
+
+        rows.querySelectorAll(".receipt-save-button").forEach((button) => {
+            if (button.classList.contains("is-saved")) {
+                button.textContent = "Saved";
+                return;
+            }
+            const key = button.dataset.receiptSave;
+            const receipt = receiptState[key];
+            if (receiptHasValues(receipt)) {
+                setReceiptButtonSaved(button, true);
+            }
+        });
+
+        function saveReceipt(button) {
+            const key = button.dataset.receiptSave;
+            const stack = rows.querySelector(`.receipt-stack[data-receipt-key="${CSS.escape(key)}"]`);
+            if (!stack) return;
+            const receipt = receiptData(stack);
+            button.disabled = true;
+            button.textContent = "Saving";
+
+            if (stack.dataset.saveUrl) {
+                const formData = new FormData();
+                formData.append("amount", receipt.amount);
+                formData.append("date", receipt.date);
+                formData.append("bankName", receipt.bankName);
+                fetch(stack.dataset.saveUrl, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrfToken() },
+                    body: formData,
+                }).then((response) => {
+                    if (!response.ok) throw new Error("Receipt save failed");
+                    return response.json();
+                }).then(() => {
+                    setReceiptButtonSaved(button, receiptHasValues(receipt));
+                }).catch((error) => {
+                    console.warn(error);
+                    showReceiptError(button);
+                }).finally(() => {
+                    button.disabled = false;
+                });
+                return;
+            }
+
+            if (receiptHasValues(receipt)) {
+                receiptState[key] = receipt;
+            } else {
+                delete receiptState[key];
+            }
+            saveReceiptState(receiptState);
+            const localId = key.replace(/^local-/, "");
+            const invoice = invoices.find((item) => String(item.id) === localId);
+            if (invoice) {
+                if (receiptHasValues(receipt)) {
+                    invoice.receipt = receipt;
+                } else {
+                    delete invoice.receipt;
+                }
+                saveInvoices(invoices);
+            }
+            button.disabled = false;
+            setReceiptButtonSaved(button, receiptHasValues(receipt));
+        }
+
+        rows.addEventListener("click", function (event) {
+            const button = event.target.closest(".delete-local-invoice");
+            if (button) {
+                deleteInvoice(button.dataset.id);
+                return;
+            }
+
+            const saveButton = event.target.closest(".receipt-save-button");
+            if (saveButton) {
+                saveReceipt(saveButton);
+            }
+        });
+
+        rows.addEventListener("input", function (event) {
+            const field = event.target.closest("[data-receipt-field]");
+            if (!field) return;
+            const stack = field.closest(".receipt-stack");
+            const key = stack.dataset.receiptKey;
+            const receipt = Object.assign({}, receiptState[key] || {});
+            receipt[field.dataset.receiptField] = field.value;
+            if (!stack.dataset.saveUrl) {
+                if (receiptHasValues(receipt)) {
+                    receiptState[key] = receipt;
+                } else {
+                    delete receiptState[key];
+                }
+            }
+            markReceiptUnsaved(key);
+        });
+
+        rows.addEventListener("change", function (event) {
+            const field = event.target.closest("[data-receipt-field]");
+            if (!field) return;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+
+        [monthFilter, numberFilter, clientFilter].forEach((filter) => {
+            filter.addEventListener("input", applyFilters);
+            filter.addEventListener("change", applyFilters);
+        });
+
+        clearFilters.addEventListener("click", function () {
+            monthFilter.value = "";
+            numberFilter.value = "";
+            clientFilter.value = "";
+            applyFilters();
+        });
+    }());
+</script>
+{% endblock %}

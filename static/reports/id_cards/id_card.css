@@ -1,0 +1,889 @@
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    color: #20272d;
+    background: #f3efe8;
+    font-family: Arial, Helvetica, sans-serif;
+    --id-card-print-scale: 1;
+}
+.id-card-workspace {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(360px, 520px) 1fr;
+    gap: 22px;
+    padding: 24px;
+}
+.editor-panel,
+.preview-panel {
+    background: #fffdfa;
+    border: 1px solid #ded2bf;
+    border-radius: 8px;
+    padding: 20px;
+}
+.preview-panel {
+    display: grid;
+    place-items: center;
+    overflow: auto;
+}
+.editor-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+.editor-head h1 {
+    margin: 3px 0 6px;
+    font-size: 1.45rem;
+}
+.editor-head p {
+    margin: 0;
+    color: #59656d;
+    line-height: 1.45;
+}
+.eyebrow {
+    font-size: .75rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #9a5b1a !important;
+}
+.link-button,
+button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    min-height: 40px;
+    padding: 10px 14px;
+    background: #ba6b1b;
+    color: #fff;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+button.secondary {
+    background: #f7e4cc;
+    color: #7b4814;
+}
+.editor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+label {
+    display: grid;
+    gap: 7px;
+    font-weight: 700;
+    font-size: .92rem;
+}
+input,
+textarea,
+select {
+    width: 100%;
+    border: 1px solid #cfc4b2;
+    border-radius: 8px;
+    padding: 10px 11px;
+    font: inherit;
+    background: white;
+}
+textarea { resize: vertical; }
+.wide { grid-column: 1 / -1; }
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.card-sheet {
+    width: min(100%, 920px);
+    aspect-ratio: 1.4167 / 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: white;
+    box-shadow: 0 16px 40px rgba(31, 43, 49, .18);
+    overflow: hidden;
+    font-size: 16px;
+    --id-card-fit-scale: 1;
+}
+.card-side {
+    position: relative;
+    min-width: 0;
+    padding: 72px 56px 42px;
+}
+.card-back {
+    display: flex;
+    flex-direction: column;
+}
+.info-row {
+    display: grid;
+    grid-template-columns: 124px 16px 1fr;
+    gap: 6px;
+    align-items: start;
+    margin-bottom: 22px;
+    font-size: .98rem;
+    line-height: 1.18;
+}
+.info-row strong,
+.info-row b { font-weight: 800; }
+.address-block {
+    margin-top: 12px;
+    font-size: .93rem;
+    line-height: 1.45;
+}
+.address-block span {
+    display: block;
+    margin-bottom: 8px;
+}
+.address-block strong {
+    display: block;
+    max-width: 340px;
+}
+.signature {
+    align-self: flex-end;
+    margin: auto 74px 0 0;
+    text-align: center;
+}
+.signature img {
+    display: block;
+    width: 118px;
+    height: 44px;
+    object-fit: contain;
+    margin: 0 auto -2px;
+}
+.card-front {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.brand-lockup {
+    display: grid;
+    grid-template-columns: 86px 1fr;
+    align-items: center;
+    width: 100%;
+    gap: 10px;
+    min-height: 112px;
+}
+.brand-lockup p {
+    margin: 0 0 3px;
+    font-size: .82rem;
+    font-weight: 800;
+}
+.brand-lockup p:empty { display: none; }
+.brand-lockup h2 {
+    margin: 0;
+    font-size: 1.92rem;
+    line-height: .9;
+    font-weight: 900;
+}
+.company-logo {
+    display: grid;
+    place-items: center;
+}
+.company-logo img { max-width: 82px; max-height: 90px; object-fit: contain; }
+.photo-frame {
+    width: 176px;
+    height: 196px;
+    margin: 18px auto 12px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 14px;
+    background: transparent;
+    border: 0;
+    color: #0d61a8;
+    font-weight: 700;
+}
+.photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: transparent;
+}
+.person-block h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.1;
+}
+.person-block p {
+    margin: 5px 0;
+    font-size: 1rem;
+    line-height: 1.18;
+}
+.card-front footer {
+    margin-top: auto;
+    width: 100%;
+    font-size: .7rem;
+    line-height: 1.25;
+    color: #075da8;
+}
+.card-front footer strong,
+.card-front footer span {
+    display: block;
+}
+.card-front footer strong span {
+    display: inline;
+}
+.msa-reference-card {
+    width: 697px;
+    height: 527px;
+    aspect-ratio: auto;
+    grid-template-columns: 347px 350px;
+    background: #0958aa;
+    box-shadow: 0 16px 40px rgba(31, 43, 49, .16);
+    font-family: Arial, Helvetica, sans-serif;
+    color: #20252a;
+    --id-card-fit-scale: .888;
+}
+.msa-reference-card .card-side {
+    position: relative;
+    margin: 38px 0 38px;
+    background: #fff;
+    min-width: 0;
+    border-radius: 0;
+}
+.msa-reference-card .card-back {
+    display: block;
+    padding: 60px 26px 22px 50px;
+    clip-path: polygon(0 0.2%, 36% 0.2%, 52% 0, 100% 0.2%, 100% 100%, 44% 99.8%, 0 99.6%);
+}
+.msa-reference-card .card-front {
+    display: block;
+    text-align: center;
+    padding: 0;
+    clip-path: polygon(0 0.2%, 51% 0, 100% 0.2%, 100% 100%, 51% 100%, 0 99.8%);
+}
+.msa-reference-card .card-front::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: #b8c0c7;
+}
+.msa-reference-card .back-fields {
+    width: 245px;
+}
+.msa-reference-card .info-row {
+    display: grid;
+    grid-template-columns: 91px 10px 1fr;
+    gap: 2px;
+    align-items: start;
+    margin: 0 0 17px;
+    font-size: 14px;
+    line-height: 1.12;
+}
+.msa-reference-card .info-row strong,
+.msa-reference-card .info-row b {
+    font-weight: 800;
+}
+.msa-reference-card .emergency-row {
+    margin-bottom: 13px;
+}
+.msa-reference-card .address-block {
+    margin-top: 0;
+    font-size: 13px;
+    line-height: 1.27;
+}
+.msa-reference-card .address-block span {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 400;
+}
+.msa-reference-card .address-block strong {
+    display: block;
+    max-width: 235px;
+    font-size: 14px;
+    line-height: 1.52;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+.msa-reference-card .signature {
+    position: absolute;
+    right: 23px;
+    bottom: 39px;
+    margin: 0;
+    width: 220px;
+}
+.msa-reference-card .signature img {
+    width: 175px;
+    height: 111px;
+    object-fit: contain;
+}
+.msa-reference-card .brand-lockup {
+    position: absolute;
+    left: 36px;
+    top: 34px;
+    display: grid;
+    grid-template-columns: 70px 202px;
+    align-items: center;
+    gap: 8px;
+    width: 280px;
+    height: 90px;
+    min-height: 0;
+}
+.msa-reference-card .brand-lockup img {
+    display: block;
+    object-fit: contain;
+}
+.msa-reference-card .brand-lockup .brand-emblem {
+    width: 70px;
+    height: 76px;
+}
+.msa-reference-card .brand-lockup .brand-name {
+    width: 202px;
+    height: 89px;
+    object-fit: fill;
+}
+.msa-reference-card .photo-frame {
+    position: absolute;
+    left: 103px;
+    top: 166px;
+    width: 143px;
+    height: 152px;
+    margin: 0;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: #0958aa;
+}
+.msa-reference-card .photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: transparent;
+}
+.msa-reference-card .person-block h3 {
+    margin: 0 0 3px;
+    color: #20252a;
+    font-size: 15px;
+    line-height: 1.05;
+    font-weight: 800;
+}
+.msa-reference-card .person-block p {
+    margin: 1px 0;
+    color: #20252a;
+    font-size: 12px;
+    line-height: 1.08;
+}
+.msa-reference-card .person-block {
+    position: absolute;
+    left: 38px;
+    right: 26px;
+    top: 327px;
+    max-height: 82px;
+    overflow: hidden;
+}
+.msa-reference-card .person-block p:last-child {
+    max-width: 268px;
+    max-height: 34px;
+    margin-left: auto;
+    margin-right: auto;
+    overflow: hidden;
+}
+.msa-reference-card .card-front footer {
+    position: absolute;
+    left: 23px;
+    right: 23px;
+    bottom: 6px;
+    width: auto;
+    color: #075da8;
+    font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+    font-size: 10px;
+    line-height: 1.15;
+    font-weight: 800;
+}
+.msa-reference-card .card-front footer img {
+    display: block;
+    width: 280px;
+    height: 56px;
+    object-fit: contain;
+    margin: 0 auto;
+}
+
+.card-tss .card-front {
+    background:
+        radial-gradient(130% 34% at 71% 88%, #073a78 0 46%, transparent 47%),
+        radial-gradient(130% 34% at 69% 85%, #fff 0 52%, transparent 53%),
+        radial-gradient(130% 34% at 68% 82%, #f2cf00 0 55%, transparent 56%),
+        linear-gradient(180deg, #073a78 0 64%, #fff 64%);
+    color: #073a78;
+}
+.card-tss .brand-lockup h2,
+.card-tss .brand-lockup p {
+    color: #f2cf00;
+}
+.card-tss .brand-lockup { grid-template-columns: 82px 1fr; margin-top: 10px; }
+.card-tss .brand-lockup h2 { font-size: 1.75rem; }
+.card-tss .brand-lockup p { color: white; font-size: .76rem; }
+.card-tss .photo-frame {
+    margin-top: 28px;
+    color: #073a78;
+}
+.card-tss .signature img { width: 110px; }
+.card-tss .card-back {
+    border-right: 1px solid #8f8f8f;
+    padding-top: 70px;
+}
+.tss-reference-card {
+    width: 720px;
+    height: 543px;
+    aspect-ratio: auto;
+    grid-template-columns: 360px 360px;
+    background: #053876;
+    box-shadow: 0 16px 40px rgba(31, 43, 49, .16);
+    outline: 1px solid #053876;
+    outline-offset: -1px;
+    font-family: "Times New Roman", Times, serif;
+    --id-card-fit-scale: .862;
+}
+.tss-reference-card .card-side {
+    margin: 0;
+    border-radius: 0;
+    min-width: 0;
+}
+.tss-reference-card .card-back {
+    display: block;
+    padding: 100px 30px 30px 38px;
+    background: #fff;
+    color: #111;
+    border-right: 1px solid #b9c0c9;
+}
+.tss-reference-card .card-front {
+    display: block;
+    padding: 0;
+    text-align: center;
+    background: #053876;
+    color: #fff;
+}
+.tss-reference-card .back-fields {
+    width: 285px;
+}
+.tss-reference-card .info-row {
+    display: grid;
+    grid-template-columns: 122px 14px 1fr;
+    gap: 4px;
+    align-items: start;
+    margin: 0 0 13px;
+    font-size: 20px;
+    line-height: 1.05;
+}
+.tss-reference-card .emergency-row {
+    margin-bottom: 17px;
+}
+.tss-reference-card .info-row strong,
+.tss-reference-card .info-row b {
+    font-weight: 800;
+}
+.tss-reference-card .address-block {
+    margin-top: 0;
+    color: #111;
+    font-size: 20px;
+    line-height: 1.25;
+}
+.tss-reference-card .address-block span {
+    display: block;
+    margin-bottom: 10px;
+    font-weight: 800;
+}
+.tss-reference-card .address-block strong {
+    display: block;
+    max-width: 282px;
+    max-height: 92px;
+    overflow: hidden;
+    font-size: 19px;
+    line-height: 1.24;
+    font-weight: 800;
+    text-transform: none;
+}
+.tss-reference-card .signature {
+    position: absolute;
+    left: 158px;
+    right: auto;
+    bottom: 36px;
+    margin: 0;
+    width: 155px;
+}
+.tss-reference-card .signature img {
+    width: 155px;
+    height: 78px;
+    object-fit: contain;
+}
+.tss-reference-card .brand-lockup {
+    position: absolute;
+    left: 34px;
+    top: 30px;
+    display: grid;
+    grid-template-columns: 92px 225px;
+    align-items: center;
+    gap: 0;
+    width: 317px;
+    height: 122px;
+    min-height: 0;
+}
+.tss-reference-card .brand-lockup .brand-emblem {
+    width: 92px;
+    height: 78px;
+    object-fit: contain;
+}
+.tss-reference-card .brand-lockup .brand-name {
+    width: 225px;
+    height: 105px;
+    object-fit: contain;
+}
+.tss-reference-card .tss-brand-text {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    width: 216px;
+    min-height: 106px;
+    color: #ffd525;
+    font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+    font-weight: 800;
+    line-height: .96;
+    text-align: center;
+}
+.tss-reference-card .tss-brand-text span {
+    margin-bottom: 2px;
+    color: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11px;
+    line-height: 1;
+}
+.tss-reference-card .tss-brand-text img {
+    display: block;
+    width: 100%;
+    height: 78px;
+    object-fit: contain;
+}
+.tss-reference-card .photo-frame {
+    position: absolute;
+    left: 97px;
+    top: 164px;
+    width: 166px;
+    height: 198px;
+    margin: 0;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: #fff;
+}
+.tss-reference-card .photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: transparent;
+}
+.tss-reference-card .person-block {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    top: 380px;
+    max-height: 150px;
+    overflow: hidden;
+}
+.tss-reference-card .person-block h3 {
+    margin: 0 0 10px;
+    color: #ffd525;
+    font-size: 23px;
+    line-height: 1.08;
+    font-weight: 800;
+}
+.tss-reference-card .person-block p {
+    margin: 5px 0;
+    color: #fff;
+    font-size: 20px;
+    line-height: 1.15;
+    font-weight: 800;
+}
+.tss-reference-card .person-block p:last-child {
+    font-size: 22px;
+    line-height: 1.16;
+}
+.tss-reference-card .card-front footer {
+    display: none;
+}
+.tss-reference-card .tss-office-address {
+    position: absolute;
+    left: 30px;
+    right: 20px;
+    bottom: 132px;
+    color: #123652;
+    font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 1.08;
+    font-weight: 800;
+    text-align: center;
+}
+.tss-reference-card .tss-office-address strong,
+.tss-reference-card .tss-office-address span {
+    display: block;
+}
+.card-a9 {
+    width: 840px;
+    height: 593px;
+    aspect-ratio: auto;
+    grid-template-columns: 420px 420px;
+    background: #fff;
+    border: 2px solid #000;
+    box-shadow: 0 16px 40px rgba(31, 43, 49, .16);
+    font-family: Arial, Helvetica, sans-serif;
+    color: #202020;
+    --id-card-fit-scale: .743;
+}
+.card-a9 .card-side {
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    border: 24px solid #8f409c;
+    box-shadow: inset 8px 8px 0 rgba(189, 105, 174, .55);
+}
+.card-a9 .card-back {
+    display: block;
+    border-right-width: 14px;
+}
+.card-a9 .card-front {
+    display: block;
+    text-align: center;
+    border-left-width: 14px;
+}
+.card-a9 .card-front::before {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: -24px;
+    bottom: -24px;
+    width: 2px;
+    background: #000;
+}
+.card-a9 .back-fields {
+    position: absolute;
+    left: 58px;
+    top: 110px;
+    width: 295px;
+}
+.card-a9 .info-row {
+    display: grid;
+    grid-template-columns: 136px 16px 1fr;
+    gap: 6px;
+    align-items: start;
+    margin: 0 0 24px;
+    font-size: 18px;
+    line-height: 1.12;
+}
+.card-a9 .info-row strong,
+.card-a9 .info-row b {
+    font-weight: 800;
+}
+.card-a9 .emergency-row {
+    margin-bottom: 0;
+}
+.card-a9 .address-block {
+    position: absolute;
+    left: 58px;
+    right: 46px;
+    top: 336px;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.42;
+}
+.card-a9 .address-block span {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 400;
+}
+.card-a9 .address-block strong {
+    display: block;
+    max-width: 300px;
+    max-height: 118px;
+    overflow: hidden;
+    font-size: 17px;
+    line-height: 1.45;
+    font-weight: 800;
+}
+.card-a9 .signature {
+    position: absolute;
+    right: 54px;
+    bottom: 70px;
+    width: 150px;
+    margin: 0;
+    text-align: right;
+}
+.card-a9 .signature img {
+    display: block;
+    width: 138px;
+    height: 63px;
+    object-fit: contain;
+    margin-left: auto;
+}
+.card-a9 .brand-lockup {
+    position: absolute;
+    left: 50px;
+    top: 30px;
+    display: block;
+    width: 280px;
+    height: 132px;
+    min-height: 0;
+}
+.card-a9 .brand-lockup .a9-logo {
+    display: block;
+    width: 86px;
+    height: 64px;
+    object-fit: contain;
+    margin: 0 auto -2px;
+}
+.card-a9 .brand-lockup h2 {
+    margin: 0;
+    color: #202020;
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 25px;
+    line-height: .96;
+    font-weight: 900;
+}
+.card-a9 .photo-frame {
+    position: absolute;
+    left: 115px;
+    top: 174px;
+    width: 150px;
+    height: 170px;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #df1684;
+}
+.card-a9 .photo-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: transparent;
+}
+.card-a9 .person-block {
+    position: absolute;
+    left: 38px;
+    right: 38px;
+    top: 358px;
+    max-height: 108px;
+    overflow: hidden;
+}
+.card-a9 .person-block h3 {
+    margin: 0 0 6px;
+    color: #202020;
+    font-size: 24px;
+    line-height: 1.08;
+    font-weight: 800;
+}
+.card-a9 .person-block p {
+    margin: 3px 0;
+    color: #202020;
+    font-size: 18px;
+    line-height: 1.12;
+}
+.card-a9 .person-block p:last-child {
+    margin-top: 7px;
+    font-size: 17px;
+    line-height: 1.14;
+}
+.card-a9 .card-front footer {
+    position: absolute;
+    left: 62px;
+    right: 62px;
+    bottom: 34px;
+    width: auto;
+    color: #202020;
+}
+.card-a9 .card-front footer img {
+    display: block;
+    width: 252px;
+    height: 91px;
+    object-fit: contain;
+    margin: 0 auto;
+}
+@media (max-width: 1100px) {
+    .id-card-workspace {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 760px) {
+    .id-card-workspace { padding: 12px; }
+    .editor-grid { grid-template-columns: 1fr; }
+    .card-sheet {
+        width: 920px;
+    }
+    .msa-reference-card {
+        width: 697px;
+        height: 527px;
+    }
+    .tss-reference-card {
+        width: 720px;
+        height: 543px;
+    }
+    .card-a9 {
+        width: 840px;
+        height: 593px;
+    }
+}
+@media print {
+    @page {
+        size: letter landscape;
+        margin: 1in;
+    }
+    @page portraitCard {
+        size: letter portrait;
+        margin: 2in 1in;
+    }
+    @page noMarginCard {
+        size: letter landscape;
+        margin: 0;
+    }
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    body { background: white; }
+    .editor-panel { display: none; }
+    .id-card-workspace {
+        display: flex;
+        justify-content: center;
+        min-height: 0;
+        padding: 0;
+    }
+    body[data-print-margin="none"] .id-card-workspace { padding: 0; }
+    .preview-panel {
+        border: 0;
+        padding: 0;
+    }
+    body[data-print-layout="portrait"] .preview-panel {
+        page: portraitCard;
+    }
+    body[data-print-margin="none"] .preview-panel {
+        page: noMarginCard;
+    }
+    .card-sheet {
+        width: 920px;
+        height: 650px;
+        box-shadow: none;
+        transform: scale(calc(var(--id-card-print-scale) * var(--id-card-fit-scale)));
+        transform-origin: top center;
+    }
+    .msa-reference-card {
+        width: 697px;
+        height: 527px;
+    }
+    .tss-reference-card {
+        width: 720px;
+        height: 543px;
+    }
+    .card-a9 {
+        width: 840px;
+        height: 593px;
+    }
+    body[data-print-layout="portrait"] .card-sheet {
+        transform: scale(calc(var(--id-card-print-scale) * .67));
+    }
+    body[data-print-layout="portrait"] .card-a9 {
+        transform: scale(calc(var(--id-card-print-scale) * .557));
+    }
+}

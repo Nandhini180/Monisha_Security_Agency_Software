@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Outstanding</h1>
+        <p>Invoices with blank receipts. Add receipt details here, or edit the invoice from the invoice module.</p>
+    </div>
+</section>
+
+<div class="card">
+    <div class="table-wrap outstanding-table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Invoice No</th>
+                    <th>Type</th>
+                    <th>Client</th>
+                    <th>Date</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                    <th>Receipt</th>
+                </tr>
+            </thead>
+            <tbody id="outstandingRows">
+                {% for invoice in invoices %}
+                <tr data-invoice-row data-invoice-id="db-{{ invoice.pk }}" data-invoice-no="{{ invoice.invoice_number }}" data-client="{{ invoice.client }}" data-month="{{ invoice.invoice_date|date:'Y-m' }}">
+                    <td><a href="{% url 'invoice-detail' invoice.pk %}">{{ invoice.invoice_number }}</a></td>
+                    <td>{{ invoice.get_invoice_type_display }}</td>
+                    <td>{{ invoice.client }}</td>
+                    <td>{{ invoice.invoice_date|date:'d-M-Y' }}</td>
+                    <td>{{ invoice.total_amount }}</td>
+                    <td>{{ invoice.get_status_display }}</td>
+                    <td class="invoice-actions-cell">
+                        <a class="button secondary compact-action" href="{% url 'invoice-edit' invoice.pk %}">Edit</a>
+                        <button type="button" class="compact-action receipt-save-button" data-receipt-save="db-{{ invoice.pk }}">Save</button>
+                    </td>
+                    <td>
+                        <div class="receipt-stack" data-receipt-key="db-{{ invoice.pk }}" data-save-url="{% url 'invoice-receipt-update' invoice.pk %}">
+                            <input type="number" step="0.01" min="0" data-receipt-field="amount" placeholder="Amount">
+                            <input type="date" data-receipt-field="date">
+                            <select data-receipt-field="bankName">
+                                <option value="">Bank name</option>
+                                <option value="HDFC">HDFC</option>
+                                <option value="Axis">Axis</option>
+                                <option value="BOI">BOI</option>
+                                <option value="Union">Union</option>
+                                <option value="BOB">BOB</option>
+                                <option value="Indian">Indian</option>
+                            </select>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr data-empty-row><td colspan="8">No outstanding invoices available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .outstanding-table-wrap table {
+        min-width: 1280px;
+    }
+
+    .receipt-stack {
+        display: grid;
+        gap: 6px;
+        min-width: 150px;
+    }
+
+    .receipt-stack input,
+    .receipt-stack select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 8px;
+        min-height: 34px;
+        font: inherit;
+        font-size: 0.88rem;
+        background: #fff;
+        color: var(--text);
+    }
+
+    .invoice-actions-cell {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        flex-wrap: wrap;
+        min-width: 150px;
+    }
+
+    .receipt-save-button.is-saved {
+        background: #1f7a4d;
+        border-color: #1f7a4d;
+    }
+</style>
+
+<script>
+    (function () {
+        const storageKey = "msa_billing_invoice_forms_v2";
+        const receiptStorageKey = "msa_billing_invoice_receipts_v1";
+        const bankOptions = ["HDFC", "Axis", "BOI", "Union", "BOB", "Indian"];
+        const rows = document.getElementById("outstandingRows");
+        if (!rows) return;
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function formatDate(value) {
+            if (!value) return "";
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return value;
+            return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace(/ /g, "-");
+        }
+
+        function formatMoney(value) {
+            return (Number(value) || 0).toLocaleString("en-IN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+        }
+
+        function roundMoney(value) {
+            return Math.round((Number(value) || 0) * 100) / 100;
+        }
+
+        function totalFor(invoice) {
+            const taxable = (invoice.lines || []).reduce((sum, line) => sum + (Number(line.amount) || Number(line.ratePerMonth) || 0), 0);
+            const cgst = invoice.invoiceType === "gst" ? roundMoney(taxable * ((Number(invoice.cgstRate) || 0) / 100)) : 0;
+            const sgst = invoice.invoiceType === "gst" ? roundMoney(taxable * ((Number(invoice.sgstRate) || 0) / 100)) : 0;
+            const igst = invoice.invoiceType === "gst" ? roundMoney(taxable * ((Number(invoice.igstRate) || 0) / 100)) : 0;
+            return roundMoney(taxable + cgst + sgst + igst + (Number(invoice.roundOff) || 0));
+        }
+
+        function loadJson(key, fallback) {
+            try {
+                const value = JSON.parse(localStorage.getItem(key));
+                return value || fallback;
+            } catch (error) {
+                return fallback;
+            }
+        }
+
+        function saveReceiptState(receipts) {
+            localStorage.setItem(receiptStorageKey, JSON.stringify(receipts));
+        }
+
+        function saveInvoices(saved, nextInvoices) {
+            const nextState = Object.assign({}, saved || {}, { invoices: nextInvoices });
+            delete nextState.lastMsaSerial;
+            localStorage.setItem(storageKey, JSON.stringify(nextState));
+        }
+
+        function csrfToken() {
+            return document.cookie
+                .split(";")
+                .map((item) => item.trim())
+                .find((item) => item.startsWith("csrftoken="))
+                ?.split("=")[1] || "";
+        }
+
+        function receiptHasValues(receipt) {
+            return Boolean(receipt?.amount || receipt?.date || receipt?.bankName);
+        }
+
+        function receiptData(stack) {
+            return {
+                amount: stack.querySelector('[data-receipt-field="amount"]').value,
+                date: stack.querySelector('[data-receipt-field="date"]').value,
+                bankName: stack.querySelector('[data-receipt-field="bankName"]').value,
+            };
+        }
+
+        function receiptTemplate(key) {
+            const options = [`<option value="">Bank name</option>`].concat(bankOptions.map((bank) => `<option value="${escapeHtml(bank)}">${escapeHtml(bank)}</option>`)).join("");
+            return `
+                <div class="receipt-stack" data-receipt-key="${escapeHtml(key)}">
+                    <input type="number" step="0.01" min="0" data-receipt-field="amount" placeholder="Amount">
+                    <input type="date" data-receipt-field="date">
+                    <select data-receipt-field="bankName">${options}</select>
+                </div>
+            `;
+        }
+
+        function setReceiptButtonSaved(button, isSaved) {
+            if (!button) return;
+            button.classList.toggle("is-saved", Boolean(isSaved));
+            button.textContent = isSaved ? "Saved" : "Save";
+        }
+
+        function showReceiptError(button) {
+            if (!button) return;
+            button.textContent = "Error";
+            button.classList.remove("is-saved");
+            window.setTimeout(() => {
+                button.textContent = "Save";
+                button.disabled = false;
+            }, 1600);
+        }
+
+        function hideCompletedRow(row) {
+            row.remove();
+            if (!rows.querySelector("[data-invoice-row]") && !rows.querySelector("[data-empty-row]")) {
+                rows.insertAdjacentHTML("beforeend", `<tr data-empty-row><td colspan="8">No outstanding invoices available.</td></tr>`);
+            }
+        }
+
+        const saved = loadJson(storageKey, {});
+        const receiptState = loadJson(receiptStorageKey, {});
+        const invoices = saved && Array.isArray(saved.invoices) ? saved.invoices : [];
+        const empty = rows.querySelector("[data-empty-row]");
+
+        invoices
+            .filter((invoice) => !receiptHasValues(invoice.receipt))
+            .forEach((invoice) => {
+                const row = document.createElement("tr");
+                const typeLabel = invoice.invoiceType === "manual" ? "Manual Invoice" : "GST Invoice";
+                const receiptKey = `local-${invoice.id}`;
+                row.dataset.invoiceRow = "";
+                row.dataset.invoiceId = receiptKey;
+                row.dataset.invoiceNo = invoice.invoiceNumber || "";
+                row.dataset.client = invoice.clientName || "";
+                row.dataset.month = String(invoice.invoiceDate || "").slice(0, 7);
+                row.innerHTML = `
+                    <td><a href="{% url 'invoice-create' %}?invoice=${encodeURIComponent(invoice.id)}">${escapeHtml(invoice.invoiceNumber)}</a></td>
+                    <td>${typeLabel}</td>
+                    <td>${escapeHtml(invoice.clientName)}</td>
+                    <td>${formatDate(invoice.invoiceDate)}</td>
+                    <td>${formatMoney(totalFor(invoice))}</td>
+                    <td>${escapeHtml(invoice.status || "Generated")}</td>
+                    <td class="invoice-actions-cell">
+                        <a class="button secondary compact-action" href="{% url 'invoice-create' %}?invoice=${encodeURIComponent(invoice.id)}&edit=1">Edit</a>
+                        <button type="button" class="compact-action receipt-save-button" data-receipt-save="${escapeHtml(receiptKey)}">Save</button>
+                    </td>
+                    <td>${receiptTemplate(receiptKey)}</td>
+                `;
+                rows.appendChild(row);
+            });
+
+        if (empty && rows.querySelector("[data-invoice-row]")) empty.remove();
+
+        rows.addEventListener("input", function (event) {
+            const field = event.target.closest("[data-receipt-field]");
+            if (!field) return;
+            const stack = field.closest(".receipt-stack");
+            const key = stack.dataset.receiptKey;
+            const button = rows.querySelector(`.receipt-save-button[data-receipt-save="${CSS.escape(key)}"]`);
+            setReceiptButtonSaved(button, false);
+        });
+
+        rows.addEventListener("change", function (event) {
+            const field = event.target.closest("[data-receipt-field]");
+            if (!field) return;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+
+        rows.addEventListener("click", function (event) {
+            const button = event.target.closest(".receipt-save-button");
+            if (!button) return;
+
+            const key = button.dataset.receiptSave;
+            const stack = rows.querySelector(`.receipt-stack[data-receipt-key="${CSS.escape(key)}"]`);
+            const row = button.closest("[data-invoice-row]");
+            if (!stack || !row) return;
+
+            const receipt = receiptData(stack);
+            button.disabled = true;
+            button.textContent = "Saving";
+
+            if (!receiptHasValues(receipt)) {
+                setReceiptButtonSaved(button, false);
+                button.disabled = false;
+                return;
+            }
+
+            if (stack.dataset.saveUrl) {
+                const formData = new FormData();
+                formData.append("amount", receipt.amount);
+                formData.append("date", receipt.date);
+                formData.append("bankName", receipt.bankName);
+                fetch(stack.dataset.saveUrl, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrfToken() },
+                    body: formData,
+                }).then((response) => {
+                    if (!response.ok) throw new Error("Receipt save failed");
+                    return response.json();
+                }).then(() => {
+                    hideCompletedRow(row);
+                }).catch((error) => {
+                    console.warn(error);
+                    showReceiptError(button);
+                });
+                return;
+            }
+
+            receiptState[key] = receipt;
+            saveReceiptState(receiptState);
+            const localId = key.replace(/^local-/, "");
+            const invoice = invoices.find((item) => String(item.id) === localId);
+            if (invoice) {
+                invoice.receipt = receipt;
+                saveInvoices(saved, invoices);
+            }
+            hideCompletedRow(row);
+        });
+    }());
+</script>
+{% endblock %}

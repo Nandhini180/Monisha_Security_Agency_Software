@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Employee Master Data{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Employee Master Data</h1>
+        <p>Capture the full employee profile here, including company, site deployment, Aadhaar, PF, ESI, bank details, nominee details, and employment status. Employee code is generated automatically from the selected company code.</p>
+    </div>
+    <div class="toolbar">
+        <form method="post" action="{% url 'employee-import' %}" enctype="multipart/form-data" id="employeeImportForm" style="display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            {% csrf_token %}
+            <label class="button" for="employeeImportFile" style="margin: 0;">Upload Existing Excel Sheet</label>
+            <input type="file" id="employeeImportFile" name="employee_file" accept=".xlsx,.xlsm,.csv" multiple style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;">
+        </form>
+        <a class="button" href="{% url 'employee-create' %}">Add Employee</a>
+    </div>
+</section>
+
+<section class="card stack">
+    <form method="get" class="grid">
+        <div>
+            <label for="q">Search</label>
+            <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="Name, code, Aadhaar, bank account">
+        </div>
+        <div>
+            <label for="company">Company</label>
+            <select id="company" name="company">
+                <option value="">All Companies</option>
+                {% for company in companies %}
+                <option value="{{ company.pk }}" {% if selected_company == company.pk|stringformat:'s' %}selected{% endif %}>{{ company.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="site">Site</label>
+            <select id="site" name="site">
+                <option value="">All Sites</option>
+                {% for site in sites %}
+                <option value="{{ site.pk }}" {% if selected_site == site.pk|stringformat:'s' %}selected{% endif %}>{{ site.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="">All Status</option>
+                {% for value, label in statuses %}
+                <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="toolbar" style="align-self: end;">
+            <button type="submit">Apply Filters</button>
+            <a class="button secondary" href="{% url 'employee-list' %}">Reset</a>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <div class="toolbar" style="margin-bottom: 14px;">
+        <strong>{{ page_obj.paginator.count }} employee{{ page_obj.paginator.count|pluralize }}</strong>
+        {% if page_obj.paginator.count %}
+        <span class="mini">Showing {{ page_obj.start_index }}-{{ page_obj.end_index }}.</span>
+        {% endif %}
+    </div>
+    <div class="table-wrap">
+        <table style="min-width: 1680px;">
+            <thead>
+                <tr>
+                    <th>Employee Code</th>
+                    <th>Name</th>
+                    <th>Company</th>
+                    <th>Site</th>
+                    <th>Designation</th>
+                    <th>DOJ</th>
+                    <th>Age</th>
+                    <th>Field Officer</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                    <th>ID Card</th>
+                    <th>Application</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for employee in employees %}
+                <tr>
+                    <td>{{ employee.employee_code }}</td>
+                    <td>
+                        <strong>{{ employee.full_name }}</strong><br>
+                        <span class="mini">{{ employee.contact_number|default:'No mobile' }}</span>
+                        {% if employee.email %}<br><span class="mini">{{ employee.email }}</span>{% endif %}
+                    </td>
+                    <td>{{ employee.company.code }} / {{ employee.company.name }}</td>
+                    <td>
+                        {% with assignments=employee.active_site_assignments %}
+                            {% if assignments %}
+                                {% for assignment in assignments %}
+                                    <div>{{ assignment.site.name }}</div>
+                                {% endfor %}
+                            {% else %}
+                                Not assigned
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td>
+                        {% with assignments=employee.active_site_assignments %}
+                            {% if assignments %}
+                                {% for assignment in assignments %}
+                                    <div>{{ assignment.designation|default:employee.designation }}</div>
+                                {% endfor %}
+                            {% else %}
+                                {{ employee.designation }}
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td>{{ employee.date_of_joining }}</td>
+                    <td>{{ employee.age|default:'-' }}</td>
+                    <td>{{ employee.field_officer.name|default:'-' }}</td>
+                    <td><span class="badge">{{ employee.get_status_display }}</span></td>
+                    <td>
+                        <div class="toolbar" style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px;">
+                            <a class="button secondary" href="{% url 'employee-update' employee.pk %}">Edit</a>
+                            <a class="button ghost" href="{% url 'employee-detail' employee.pk %}">View</a>
+                            <form method="post" action="{% url 'employee-delete' employee.pk %}" onsubmit="return confirm('Delete employee {{ employee.full_name|escapejs }}?');" style="margin: 0;">
+                                {% csrf_token %}
+                                <button type="submit" class="secondary">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="toolbar" style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px;">
+                            <a class="button secondary" href="{% url 'employee-id-card' employee.pk %}" target="_blank">Edit</a>
+                            <a class="button" href="{% url 'employee-id-card' employee.pk %}?download=1">PDF</a>
+                        </div>
+                    </td>
+                    <td>
+                        {% if employee.company.code in application_template_company_codes %}
+                        <div class="toolbar" style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px;">
+                            <a class="button ghost" href="{% url 'employee-application-form' employee.pk %}" target="_blank">Edit</a>
+                            <a class="button" href="{% url 'employee-application-form' employee.pk %}?download=1">PDF</a>
+                        </div>
+                        {% else %}
+                        <span class="mini">Pending template</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="12">No employees found for the selected filters.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if is_paginated %}
+    <div class="toolbar" style="margin-top: 14px;">
+        {% if page_obj.has_previous %}
+        <a class="button secondary" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if selected_company %}&company={{ selected_company }}{% endif %}{% if selected_site %}&site={{ selected_site }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">Previous</a>
+        {% endif %}
+        <span class="mini">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a class="button secondary" href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if selected_company %}&company={{ selected_company }}{% endif %}{% if selected_site %}&site={{ selected_site }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+<script>
+    (() => {
+        const fileInput = document.getElementById('employeeImportFile');
+        const form = document.getElementById('employeeImportForm');
+        if (!fileInput || !form) return;
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length) form.submit();
+        });
+    })();
+</script>
+{% endblock %}

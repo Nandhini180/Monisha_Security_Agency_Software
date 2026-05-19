@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>ID Card</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 40px; }
+        .card {
+            width: 360px;
+            border: 2px solid #0f766e;
+            border-radius: 16px;
+            padding: 18px;
+            background: linear-gradient(180deg, #f4faf9, #fff);
+        }
+        h1 { font-size: 1.4rem; margin: 0 0 12px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>{{ employee.company }}</h1>
+        <p><strong>{{ employee.full_name }}</strong></p>
+        <p>{{ employee.designation }}</p>
+        <p>Employee ID: {{ employee.employee_code }}</p>
+        <p>Site: {{ employee.site }}</p>
+        <p>Contact: {{ employee.contact_number }}</p>
+    </div>
+</body>
+</html>

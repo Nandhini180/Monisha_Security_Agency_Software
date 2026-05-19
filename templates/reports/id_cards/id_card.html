@@ -1,0 +1,223 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ID Card - {{ employee.employee_code }}</title>
+    <link rel="stylesheet" href="{% static 'reports/id_cards/id_card.css' %}?v=20260519-a9-tight-brand">
+</head>
+<body>
+    <main class="id-card-workspace" data-download-url="{% url 'employee-id-card' employee.pk %}">
+        <section class="editor-panel">
+            <div class="editor-head">
+                <div>
+                    <p class="eyebrow">Employee ID Card</p>
+                    <h1>{{ employee.full_name|default:employee.employee_code }}</h1>
+                    <p>{{ employee.company.name }} card details are loaded automatically from Employee Master Data.</p>
+                </div>
+                <a class="link-button" href="{% url 'employee-list' %}">Back</a>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" id="id-card-form" class="editor-grid">
+                {% csrf_token %}
+                <input type="hidden" name="template_key" value="{{ card.template_key }}" data-card-field="template_key">
+                <label>Company Design
+                    <input type="text" value="{{ employee.company.name }}" readonly>
+                </label>
+                <label>Employee Photo
+                    <input type="file" name="photo" accept="image/*">
+                </label>
+                <label>Name
+                    <input type="text" name="full_name" value="{{ card.full_name }}" data-card-field="full_name">
+                </label>
+                <label>Designation
+                    <input type="text" name="designation" value="{{ card.designation }}" data-card-field="designation">
+                </label>
+                <label>Employee ID Code
+                    <input type="text" name="employee_code" value="{{ card.employee_code }}" data-card-field="employee_code">
+                </label>
+                <label>Site Name
+                    <input type="text" name="site_name" value="{{ card.site_name }}" data-card-field="site_name">
+                </label>
+                <label>Date of Birth
+                    <input type="date" name="date_of_birth" value="{{ card.date_of_birth_iso }}" data-card-field="date_of_birth">
+                </label>
+                <label>Contact No.
+                    <input type="text" name="contact_number" value="{{ card.contact_number }}" data-card-field="contact_number">
+                </label>
+                <label>Emergency Contact No.
+                    <input type="text" name="emergency_number" value="{{ card.emergency_number }}" data-card-field="emergency_number">
+                </label>
+                <label>Blood Group
+                    <input type="text" name="blood_group" value="{{ card.blood_group }}" data-card-field="blood_group">
+                </label>
+                <label class="wide">Residence Address
+                    <textarea name="residence_address" rows="4" data-card-field="residence_address">{{ card.residence_address }}</textarea>
+                </label>
+                <label class="wide">Main Company Address
+                    <textarea name="office_address" rows="3" data-card-field="office_address">{{ card.office_address }}</textarea>
+                </label>
+                <label class="wide">Print / PDF Layout
+                    <select name="print_layout" id="print-layout" data-card-field="print_layout">
+                        <option value="landscape" {% if card.print_layout != 'portrait' %}selected{% endif %}>Horizontal - 1 inch margins</option>
+                        <option value="portrait" {% if card.print_layout == 'portrait' %}selected{% endif %}>Vertical - top margin 2 inches, scale 100%</option>
+                    </select>
+                </label>
+                <label>Download Format
+                    <select id="download-format">
+                        <option value="pdf">PDF</option>
+                        <option value="png">PNG</option>
+                    </select>
+                </label>
+                <label>Print Scale
+                    <input type="number" id="print-scale" min="50" max="120" step="1" value="100">
+                </label>
+                <label class="wide">Print Margin
+                    <select id="print-margin">
+                        <option value="normal">Normal browser margins</option>
+                        <option value="none">No margin</option>
+                    </select>
+                </label>
+
+                <div class="form-actions wide">
+                    <button type="submit">Save Changes</button>
+                    <button type="button" class="secondary" id="download-pdf">Download PDF</button>
+                    <button type="button" class="secondary" id="print-card">Print</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="preview-panel">
+            <div class="card-sheet {% if card.template_key == 'tss' %}tss-reference-card{% elif card.template_key == 'a9' %}card-a9{% else %}msa-reference-card{% endif %}">
+                <article class="card-side card-back">
+                    <div class="back-fields">
+                        <div class="info-row">
+                            <strong>D.O.B.</strong>
+                            <span>:</span>
+                            <b data-card-text="date_of_birth">{{ card.date_of_birth|default:'-' }}</b>
+                        </div>
+                        <div class="info-row">
+                            <strong>Contact No.</strong>
+                            <span>:</span>
+                            <b data-card-text="contact_number">{{ card.contact_number|default:'-' }}</b>
+                        </div>
+                        {% if card.template_key == 'a9' %}
+                        <div class="info-row blood-row">
+                            <strong>Blood Group</strong>
+                            <span>:</span>
+                            <b data-card-text="blood_group">{{ card.blood_group|default:'-' }}</b>
+                        </div>
+                        {% endif %}
+                        <div class="info-row emergency-row">
+                            <strong>Emergency<br>Contact No.</strong>
+                            <span>:</span>
+                            <b data-card-text="emergency_number">{{ card.emergency_number|default:'-' }}</b>
+                        </div>
+                    </div>
+                    <div class="address-block">
+                        <span>Residence Address:</span>
+                        <strong data-card-text="residence_address">{{ card.residence_address|linebreaksbr|default:'-' }}</strong>
+                    </div>
+                    <div class="signature">
+                        {% if card.template_key == 'a9' %}
+                        <img src="{% static 'reports/id_cards/assets/a9-authorised-signatory.png' %}" alt="Authorised Signatory" data-card-sign>
+                        {% elif card.template_key == 'tss' %}
+                        <img src="{% static 'reports/id_cards/assets/tss-authorised-signatory.png' %}" alt="Authorised Signatory" data-card-sign>
+                        {% else %}
+                        <img src="{% static 'reports/id_cards/assets/msa-authorised-signatory.png' %}" alt="Authorised Signatory" data-card-sign>
+                        {% endif %}
+                    </div>
+                    {% if card.template_key == 'tss' %}
+                    <div class="tss-office-address">
+                        <strong>{{ card.address_label }}:</strong>
+                        <span>97/102, Kamaraj Colony,</span>
+                        <span>Ellayamudali Street, Korukkupet,</span>
+                        <span>Chennai - 600021</span>
+                        <span>Email : {{ card.email }}</span>
+                        <span>Tel : {{ card.phone }}</span>
+                    </div>
+                    {% endif %}
+                </article>
+
+                <article class="card-side card-front">
+                    <header class="brand-lockup">
+                        {% if card.template_key == 'a9' %}
+                        <img class="a9-logo" src="{% static 'reports/id_cards/assets/a9-logo-full.png' %}" alt="A9 Security and Allied Services logo" data-card-logo>
+                        <h2>A9 SECURITY<br>AND ALLIED SERVICES</h2>
+                        {% elif card.template_key == 'tss' %}
+                        <img class="brand-emblem" src="{% static 'reports/id_cards/assets/tss-emblem-clean.png' %}" alt="Thirumalai Security Service logo">
+                        <div class="tss-brand-text" data-card-logo>
+                            <span>ISO 9001 - 2015 Certified Company</span>
+                            <img src="{% static 'reports/id_cards/assets/tss-company-name.png' %}" alt="THIRUMALAI SECURITY SERVICE">
+                        </div>
+                        {% else %}
+                        <img class="brand-emblem" src="{% static 'reports/id_cards/assets/msa-logo.png' %}" alt="Monisha Security Agency logo">
+                        <img class="brand-name" src="{% static 'reports/id_cards/assets/msa-company-name.png' %}" alt="MONISHA SECURITY AGENCY" data-card-logo>
+                        {% endif %}
+                    </header>
+                    <div class="photo-frame">
+                        {% if photo_url %}
+                        <img src="{{ photo_url }}" alt="{{ employee.full_name }}" data-card-photo>
+                        {% else %}
+                        <span data-card-photo-placeholder>No Photo</span>
+                        {% endif %}
+                    </div>
+                    <div class="person-block">
+                        <h3 data-card-text="full_name">{{ card.full_name|default:'-' }}</h3>
+                        <p data-card-text="designation">{{ card.designation|default:'-' }}</p>
+                        <p>{% if card.template_key == 'tss' %}Emp ID No. :{% elif card.template_key == 'a9' %}Emp ID :{% else %}EMP ID No. :{% endif %} <span data-card-text="employee_code">{{ card.employee_code|default:'-' }}</span></p>
+                        <p>{% if card.template_key == 'tss' %}Site name:{% else %}Site :{% endif %} <span data-card-text="site_name">{{ card.site_name|default:'-' }}</span></p>
+                    </div>
+                    <footer>
+                        {% if card.template_key == 'a9' %}
+                        <img src="{% static 'reports/id_cards/assets/a9-office-address.png' %}" alt="Head Office address">
+                        {% elif card.template_key == 'tss' %}
+                        <img src="{% static 'reports/id_cards/assets/tss-office-address.png' %}" alt="Regd Office address">
+                        {% else %}
+                        <img src="{% static 'reports/id_cards/assets/msa-office-address.png' %}" alt="Regd Office address">
+                        {% endif %}
+                    </footer>
+                </article>
+            </div>
+        </section>
+    </main>
+    <script>
+        window.ID_CARD_COMPANIES = {
+            msa: {
+                name: 'MONISHA\nSECURITY AGENCY',
+                subtitle: 'ISO 9001 - 2015 Certified Company',
+                logo: "{% static 'reports/id_cards/assets/msa-company-name.png' %}",
+                sign: "{% static 'reports/id_cards/assets/msa-authorised-signatory.png' %}",
+                officeLabel: 'Regd Office',
+                officeAddress: 'No: 619, Thai Apartments (Basement)\nT.H. Road, Tondiarpet, Chennai, Tamilnadu 600081',
+                phone: '044-4850 1183',
+                email: 'monisha.security@gmail.com'
+            },
+            tss: {
+                name: 'THIRUMALAI SECURITY SERVICE',
+                subtitle: 'ISO 9001 - 2015 Certified Company',
+                logo: "{% static 'reports/id_cards/assets/tss-logo.png' %}",
+                sign: "{% static 'reports/id_cards/assets/tss-authorised-signatory.png' %}",
+                officeLabel: 'Regd Office',
+                officeAddress: '97/102, Kamaraj Colony, Ellayamudali Street,\nKorukkupet, Chennai - 600021',
+                phone: '044-2574 2099',
+                email: 'thirumalai_service@yahoo.com'
+            },
+            a9: {
+                name: 'A9 SECURITY\nAND ALLIED SERVICES',
+                subtitle: '',
+                logo: "{% static 'reports/id_cards/assets/a9-logo-full.png' %}",
+                sign: "{% static 'reports/id_cards/assets/a9-authorised-signatory.png' %}",
+                officeLabel: 'Head Office',
+                officeAddress: 'No. 117, Ground Floor,\nSpencer Plaza, Phase II, 769 Anna Salai,\nChennai - 600 002.',
+                phone: '044 - 4280 9299, Mob. No 98416 71099',
+                email: 'a9manpower@gmail.com'
+            }
+        };
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-yz3rA6xjP7Bq1HtV6nRvWmvMRGsiE9zraFMvx6bMpiKFFitvolG/GpNZgbf+168Q5e0siJVo9hw3rroWAt4EvsA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="{% static 'reports/id_cards/id_card.js' %}?v=20260519-a9-tight-brand"></script>
+</body>
+</html>
